@@ -1,11 +1,8 @@
 import { createClient } from '@supabase/supabase-js'
+import { friendlyError } from './errors'
 import type { Backend, Row } from './types'
 
-export function friendlyError(message: string): string {
-  return /failed to fetch|networkerror|network request failed|load failed/i.test(message)
-    ? 'Could not reach the internet. Try again; it will not be saved twice.'
-    : message
-}
+export { friendlyError }
 
 export function createSupabaseBackend(url: string, anonKey: string): Backend {
   const client = createClient(url, anonKey)
@@ -28,7 +25,11 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
       const { data } = client.auth.onAuthStateChange(event => { if (event === 'SIGNED_OUT') callback() })
       return () => data.subscription.unsubscribe()
     },
-    async rpc(fn, params) { return check(await client.rpc(fn, params)).data },
+    async rpc(fn, params, range) {
+      const args = typeof params.p_lines === 'string' ? { ...params, p_lines: JSON.parse(params.p_lines) } : params
+      const call = client.rpc(fn, args)
+      return check(await (range ? call.range(...range) : call)).data
+    },
     async select(table, q) {
       let query = client.from(table).select('*')
       q.eq?.forEach(([c, v]) => { query = query.eq(c, v as string) })

@@ -1,21 +1,32 @@
-// Demo backend: the same SQL as the online database, running inside this device.
+// Demo backend: the same SQL and access rules as the online database, running inside this device.
 import { PGlite } from '@electric-sql/pglite'
 import migration from '../../supabase/migrations/001_shop.sql?raw'
+import localAuth from './localAuth.sql?raw'
 import { createShopApi } from './shopApi'
-import type { Backend, Row } from './types'
+import type { Backend, Role, Row } from './types'
+
+const users: Record<Role, string> = { admin: '00000000-0000-0000-0000-00000000000a', staff: '00000000-0000-0000-0000-00000000000b' }
+const signedInAs = (db: PGlite, role: Role) => db.exec(`reset role; set request.jwt.claim.sub = '${users[role]}'; set role authenticated`)
 
 async function open(dataDir?: string) {
   const asText = (v: string) => v
   const db = await PGlite.create({ dataDir, parsers: { 1082: asText, 1184: asText } })
   const ready = await db.query<{ t: string | null }>("select to_regclass('public.items')::text as t")
-  if (!ready.rows[0].t) await db.exec(`begin; create role anon; create role authenticated; ${migration}; commit;`)
+  if (!ready.rows[0].t) {
+    await db.exec(`begin; ${localAuth}; ${migration};
+      insert into auth.users values ('${users.admin}', 'admin@demo'); insert into auth.users values ('${users.staff}', 'staff@demo');
+      update staff set name = 'Demo admin' where user_id = '${users.admin}';
+      update staff set name = 'Demo staff', active = true where user_id = '${users.staff}'; commit;`)
+  }
+  await signedInAs(db, 'admin')
   return db
 }
 
 export function createPgliteBackend(dataDir?: string): Backend {
   let opened: Promise<PGlite> | undefined
-  const run = async (sql: string, params: unknown[] = []) => (await (opened ??= open(dataDir))).query<Row>(sql, params)
-  const scalar = new Set(['add_stock', 'record_sale'])
+  const ready = () => (opened ??= open(dataDir))
+  const run = async (sql: string, params: unknown[] = []) => (await ready()).query<Row>(sql, params)
+  const single = new Set(['add_stock', 'create_bill', 'get_bill', 'bills_on', 'customer_history'])
 
   return {
     demo: true,
@@ -23,11 +34,13 @@ export function createPgliteBackend(dataDir?: string): Backend {
     async signOut() {},
     async isSignedIn() { return true },
     onSignedOut() { return () => {} },
-    async rpc(fn, params) {
+    async switchDemoRole(role) { await signedInAs(await ready(), role) },
+    async rpc(fn, params, range) {
       const keys = Object.keys(params)
       const args = keys.map((k, i) => `${k} => $${i + 1}`).join(', ')
-      const { rows } = await run(`select * from ${fn}(${args})`, keys.map(k => params[k]))
-      return scalar.has(fn) ? String(rows[0][fn]) : rows
+      const page = range ? ` limit ${range[1] - range[0] + 1} offset ${range[0]}` : ''
+      const { rows } = await run(`select * from ${fn}(${args})${page}`, keys.map(k => params[k]))
+      return single.has(fn) ? rows[0][fn] : rows
     },
     async select(table, q) {
       const where: string[] = []
