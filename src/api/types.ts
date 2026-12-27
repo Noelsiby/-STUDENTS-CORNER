@@ -1,7 +1,7 @@
 export type ExpenseType = 'rent' | 'electricity' | 'salary' | 'other'
 export type Method = 'cash' | 'upi' | 'credit'
 export type Role = 'admin' | 'staff'
-export interface Profile { userId: string; name: string; role: Role; active: boolean }
+export interface Profile { userId: string; name: string; role: Role; active: boolean; login?: string }
 export interface StaffMember extends Profile { email: string }
 export interface CatalogItem { itemId: string; category: string; brand: string; name: string; barcode: string; sellPrice: number; lowStock: number; inStock: number }
 export interface Item extends CatalogItem { avgCost: number; bought: number; sold: number; totalIncome: number; profit: number }
@@ -78,6 +78,7 @@ export interface Backend {
   signOut(): Promise<void>
   changePassword(current: string, next: string): Promise<void>
   staffAdmin(body: Row): Promise<void>
+  login(): Promise<string>
   isSignedIn(): Promise<boolean>
   onSignedOut(callback: () => void): () => void
   switchDemoRole?(role: Role): Promise<void>

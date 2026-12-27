@@ -3,6 +3,7 @@ import { MotionConfig } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import type { Profile, Role } from './api/types'
+import { showLogin } from './lib/login'
 import Activity from './screens/Activity'
 import Bills from './screens/Bills'
 import Customers from './screens/Customers'
@@ -43,6 +44,17 @@ const menus: Record<Role, { main: Screen[]; more: Screen[] }> = {
     more: [screen.bills, screen.customers, screen.reorder, screen.expenses, screen.report, screen.activity, screen.staff, screen.password, screen.guide],
   },
   staff: { main: [screen.home, screen.sell, screen.bills, screen.customers], more: [screen.inventory, screen.reorder, screen.password, screen.guide] },
+}
+// Who is signed in. A login with no name yet uses the login as its name, so it is shown once.
+function SignedIn({ profile }: { profile: Profile }) {
+  const login = showLogin(profile.login ?? '')
+  const name = showLogin(profile.name)
+  return (
+    <div className="signed-in" role="group" aria-label="Signed in">
+      <span className="initial" aria-hidden="true">{name.charAt(0).toUpperCase()}</span>
+      <p><strong>{name}</strong><span>{profile.role === 'admin' ? 'Admin' : 'Staff'}</span>{login && login !== name && <span>{login.split('@')[0]}{login.includes('@') && <><wbr />@{login.split('@')[1]}</>}</span>}</p>
+    </div>
+  )
 }
 const links = (list: Screen[]) => list.map(({ to, name, tone, Icon }) => (
   <NavLink key={to} to={to} end={to === '/'} data-tone={tone}><Icon aria-hidden="true" />{name}</NavLink>
@@ -101,6 +113,7 @@ export default function App() {
         <div className="shell" data-tone={tone}>
           <header>
             <p className="shop">STUDENTS CORNER</p>
+            <SignedIn profile={profile} />
             <nav>
               {links(main)}
               <button type="button" className="more-button" aria-expanded={open} onClick={() => setOpen(!open)}><Menu aria-hidden="true" />More</button>

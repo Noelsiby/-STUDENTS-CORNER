@@ -21,6 +21,7 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
       if (error) throw new Error(error.message === 'Invalid login credentials' ? 'The current password is wrong' : friendlyError(error.message))
       check(await client.auth.updateUser({ password: next }))
     },
+    async login() { return (await client.auth.getSession()).data.session?.user.email ?? '' },
     async staffAdmin(body) {
       const { data, error } = await client.functions.invoke('staff-admin', { body })
       if (error) throw new Error(error.name === 'FunctionsHttpError' ? 'Adding staff is not set up on the server yet.' : friendlyError(error.message))

@@ -42,7 +42,7 @@ export function createShopApi(db: Backend): ShopApi {
     switchDemoRole: db.switchDemoRole,
     async profile() {
       const [r] = await rows('my_profile')
-      return r ? { userId: r.user_id, name: r.name, role: r.role, active: r.active } : null
+      return r ? { userId: r.user_id, name: r.name, role: r.role, active: r.active, login: await plain(db.login()) } : null
     },
     staff: async () => (await all('staff', { order: ['email', 'user_id'] })).filter(r => r.removed_at == null).map(r => ({ userId: r.user_id, email: r.email, name: r.name, role: r.role, active: r.active })),
     addStaff: (name, mobile, password) => plain(db.staffAdmin({ action: 'add', name, mobile, password })),
