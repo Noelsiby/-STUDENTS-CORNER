@@ -1,4 +1,4 @@
-import { Boxes, ChartColumn, ClipboardList, House, KeyRound, Menu, Package, ReceiptIndianRupee, ReceiptText, ShoppingCart, Truck, UserCog, Users } from 'lucide-react'
+import { BookOpen, Boxes, ChartColumn, ClipboardList, House, KeyRound, Menu, Package, ReceiptIndianRupee, ReceiptText, ShoppingCart, Truck, UserCog, Users } from 'lucide-react'
 import { MotionConfig } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
@@ -7,6 +7,7 @@ import Activity from './screens/Activity'
 import Bills from './screens/Bills'
 import Customers from './screens/Customers'
 import Expenses from './screens/Expenses'
+import Guide from './screens/Guide'
 import Home from './screens/Home'
 import Inventory from './screens/Inventory'
 import ItemHistory from './screens/ItemHistory'
@@ -33,14 +34,15 @@ const screen = {
   activity: { to: '/activity', name: 'Activity', tone: 'report', Icon: ClipboardList },
   staff: { to: '/staff', name: 'Staff', tone: 'home', Icon: UserCog },
   password: { to: '/password', name: 'Password', tone: 'home', Icon: KeyRound },
+  guide: { to: '/guide', name: 'Guide', tone: 'home', Icon: BookOpen },
 }
 type Screen = (typeof screen)['home']
 const menus: Record<Role, { main: Screen[]; more: Screen[] }> = {
   admin: {
     main: [screen.home, screen.sell, screen.stockIn, screen.inventory],
-    more: [screen.bills, screen.customers, screen.reorder, screen.expenses, screen.report, screen.activity, screen.staff, screen.password],
+    more: [screen.bills, screen.customers, screen.reorder, screen.expenses, screen.report, screen.activity, screen.staff, screen.password, screen.guide],
   },
-  staff: { main: [screen.home, screen.sell, screen.bills, screen.customers], more: [screen.inventory, screen.reorder, screen.password] },
+  staff: { main: [screen.home, screen.sell, screen.bills, screen.customers], more: [screen.inventory, screen.reorder, screen.password, screen.guide] },
 }
 const links = (list: Screen[]) => list.map(({ to, name, tone, Icon }) => (
   <NavLink key={to} to={to} end={to === '/'} data-tone={tone}><Icon aria-hidden="true" />{name}</NavLink>
@@ -123,6 +125,7 @@ export default function App() {
               <Route path="/inventory" element={<Inventory />} />
               <Route path="/reorder" element={<Reorder />} />
               <Route path="/password" element={<Password />} />
+              <Route path="/guide" element={<Guide />} />
               {admin && <>
                 <Route path="/stock-in" element={<StockIn />} />
                 <Route path="/inventory/:itemId" element={<ItemHistory />} />

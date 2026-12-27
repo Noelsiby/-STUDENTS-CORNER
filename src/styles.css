@@ -100,6 +100,19 @@ a.button { display: inline-flex; align-items: center; min-height: 48px; padding:
 .lines li.off { opacity: .65; text-decoration: line-through; }
 .lines li > .bill, .lines li > .problem { width: 100%; }
 .order { width: 90px; }
+.guide { display: flex; flex-direction: column; gap: .5rem; max-width: 720px; }
+.guide details { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 0 .9rem; }
+.guide summary { min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 1rem; font-weight: 700; cursor: pointer; }
+.guide summary::after { content: '+'; font-size: 1.5rem; color: var(--tone); }
+.guide details[open] summary::after { content: '−'; }
+.guide ol { padding-left: 1.4rem; }
+.guide li { margin-bottom: .35rem; }
+.guide li::marker { color: #c8102e; font-weight: 700; }
+.guide img { display: block; width: 100%; max-width: 360px; height: auto; margin: .75rem auto 1rem; border: 1px solid var(--line); border-radius: 10px; }
+.services { max-width: 720px; display: flex; flex-direction: column; gap: .5rem; }
+.services div { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: .7rem .9rem; }
+.services dt { font-weight: 700; }
+.services dd { margin: 0; }
 fieldset.lock { display: contents; }
 fieldset.methods { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .5rem; }
 .methods legend { font-weight: 700; color: var(--muted); }
