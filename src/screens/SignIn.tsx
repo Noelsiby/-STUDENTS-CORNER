@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { loginEmail } from '../lib/login'
 import { Field, message, Problem, useApi } from '../ui'
 
 export default function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
@@ -13,7 +14,7 @@ export default function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
     setBusy(true)
     setError('')
     try {
-      await api.signIn(email, password)
+      await api.signIn(loginEmail(email), password)
       onSignedIn()
     } catch (err) {
       setError(message(err))
@@ -24,7 +25,7 @@ export default function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
   return (
     <form className="sign-in" onSubmit={submit}>
       <h1 className="shop">STUDENTS CORNER</h1>
-      <Field label="Email" type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} />
+      <Field label="Mobile number or email" type="text" autoComplete="username" autoCapitalize="none" required value={email} onChange={e => setEmail(e.target.value)} />
       <Field label="Password" type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} />
       <Problem text={error} />
       <button className="primary" disabled={busy}>Sign in</button>

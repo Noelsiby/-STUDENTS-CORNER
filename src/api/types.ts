@@ -27,6 +27,7 @@ export interface ShopApi {
   demo: boolean
   signIn(email: string, password: string): Promise<void>
   signOut(): Promise<void>
+  changePassword(current: string, next: string): Promise<void>
   isSignedIn(): Promise<boolean>
   onSignedOut(callback: () => void): () => void
   switchDemoRole?(role: Role): Promise<void>
@@ -71,6 +72,7 @@ export interface Backend {
   demo: boolean
   signIn(email: string, password: string): Promise<void>
   signOut(): Promise<void>
+  changePassword(current: string, next: string): Promise<void>
   isSignedIn(): Promise<boolean>
   onSignedOut(callback: () => void): () => void
   switchDemoRole?(role: Role): Promise<void>

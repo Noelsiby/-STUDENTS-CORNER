@@ -1,3 +1,4 @@
+import { showLogin } from '../lib/login'
 import { friendlyError } from './errors'
 import { fetchAll } from './fetchAll'
 import type { Backend, Bill, Query, Row, ShopApi } from './types'
@@ -10,7 +11,7 @@ const toSale = (r: Row) => ({ id: r.id, billId: r.bill_id, itemId: r.item_id, qt
 const toExpense = (r: Row) => ({ id: r.id, date: r.expense_date, type: r.type, amount: n(r.amount), note: r.note })
 const toBill = (b: Row): Bill => {
   const lines = (b.lines as Row[]).map(l => ({ name: l.name, qty: n(l.qty), price: n(l.price), listPrice: n(l.listPrice) }))
-  return { ...(b as Bill), number: n(b.number), received: b.received == null ? null : n(b.received), customer: b.customer ?? '', phone: b.phone ?? '', lines,
+  return { ...(b as Bill), by: showLogin(b.by ?? ''), cancelledBy: showLogin(b.cancelledBy ?? ''), number: n(b.number), received: b.received == null ? null : n(b.received), customer: b.customer ?? '', phone: b.phone ?? '', lines,
     total: Math.round(lines.reduce((s, l) => s + l.qty * l.price, 0) * 100) / 100 }
 }
 
@@ -35,6 +36,7 @@ export function createShopApi(db: Backend): ShopApi {
     demo: db.demo,
     signIn: (e, p) => plain(db.signIn(e, p)),
     signOut: () => plain(db.signOut()),
+    changePassword: (current, next) => plain(db.changePassword(current, next)),
     isSignedIn: () => plain(db.isSignedIn()),
     onSignedOut: cb => db.onSignedOut(cb),
     switchDemoRole: db.switchDemoRole,
@@ -71,7 +73,7 @@ export function createShopApi(db: Backend): ShopApi {
     updateCustomer: c => call('update_customer', { p_id: c.id, p_name: c.name, p_phone: c.phone }),
     async customerHistory(id) {
       const h = await rpc('customer_history', { p_customer: id }) as { bills: Row[]; payments: Row[] }
-      return { bills: h.bills.map(toBill), payments: h.payments.map(p => ({ id: p.id, date: p.date, amount: n(p.amount), method: p.method, by: p.by, cancelled: p.cancelled })) }
+      return { bills: h.bills.map(toBill), payments: h.payments.map(p => ({ id: p.id, date: p.date, amount: n(p.amount), method: p.method, by: showLogin(p.by), cancelled: p.cancelled })) }
     },
     addPayment: p => call('add_payment', { p_id: p.id, p_customer: p.customerId, p_amount: p.amount, p_method: p.method, p_date: p.date }),
     cancelPayment: id => call('cancel_payment', { p_id: id }),
@@ -79,7 +81,7 @@ export function createShopApi(db: Backend): ShopApi {
       const [r] = await rows('day_summary', { p_date: date })
       return { cash: n(r.cash), upi: n(r.upi), credit: n(r.credit), paidCash: n(r.paid_cash), paidUpi: n(r.paid_upi) }
     },
-    staffActivity: async date => (await rows('staff_activity', { p_date: date })).map(r => ({ name: r.name, bills: n(r.bills), cash: n(r.cash), upi: n(r.upi), credit: n(r.credit), collected: n(r.collected), discounts: n(r.discounts), cancelled: n(r.cancelled) })),
+    staffActivity: async date => (await rows('staff_activity', { p_date: date })).map(r => ({ name: showLogin(r.name), bills: n(r.bills), cash: n(r.cash), upi: n(r.upi), credit: n(r.credit), collected: n(r.collected), discounts: n(r.discounts), cancelled: n(r.cancelled) })),
     async expenses(month) {
       return (await all('expenses', { active: true, gte: ['expense_date', month], lt: ['expense_date', nextMonth(month)], order: ['expense_date', 'id'] })).map(toExpense)
     },

@@ -13,6 +13,14 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
   return {
     demo: false,
     async signIn(email, password) { check(await client.auth.signInWithPassword({ email, password })) },
+    // The current password is checked first, so someone at an unattended screen cannot change it.
+    async changePassword(current, next) {
+      const email = (await client.auth.getSession()).data.session?.user.email
+      if (!email) throw new Error('Sign in again, then change the password.')
+      const { error } = await client.auth.signInWithPassword({ email, password: current })
+      if (error) throw new Error(error.message === 'Invalid login credentials' ? 'The current password is wrong' : friendlyError(error.message))
+      check(await client.auth.updateUser({ password: next }))
+    },
     // 'local' ends the session on this device only; the other device stays signed in.
     async signOut() { check(await client.auth.signOut({ scope: 'local' })) },
     async isSignedIn() {

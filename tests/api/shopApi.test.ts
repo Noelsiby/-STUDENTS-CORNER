@@ -66,3 +66,7 @@ test('network failures are explained', () => {
   expect(friendlyError('TypeError: Failed to fetch')).toBe('Could not reach the internet. Try again without changing anything. If you change it, check first that it was not already saved.')
   expect(friendlyError('Only 3 in stock')).toBe('Only 3 in stock')
 })
+
+test('the demo has no passwords to change', async () => {
+  await expect(api.changePassword('a', 'b')).rejects.toThrow('demo has no passwords')
+})

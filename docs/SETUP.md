@@ -37,16 +37,22 @@ Do these once, on the computer. You create the accounts and type the passwords y
 
 Each person signs in with their own email and password.
 
+## Logging in with a mobile number
+
+No SMS is sent. In **Authentication > Users**, type the 10-digit number followed by `@mobile.example.com` as the email, for example `9876543210@mobile.example.com`, choose a first password and keep **Auto Confirm User** ticked. In the app the person types only the number. An email address works too.
+
+Each person can change their own password in the app under **More > Password**.
+
 ## Adding a staff person
 
-1. In Supabase, **Authentication > Users**, add their email and a password.
+1. In Supabase, **Authentication > Users**, add their email (or mobile login, see above) and a password.
 2. In the app, sign in as admin, open **Staff**, type their name, tick **Can use the app** and press **Save**.
 
 To stop someone, untick **Can use the app** and save.
 
 ## Forgotten password
 
-Set a new one in Supabase under **Authentication > Users**. If you delete the admin's login and add it again, the new login becomes the admin.
+Set a new one in Supabase under **Authentication > Users** (the app sends no reset messages). If you delete the admin's login and add it again, the new login becomes the admin.
 
 ## 5. Check before real use
 
