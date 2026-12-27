@@ -26,12 +26,12 @@ test('zero or negative amount is refused', async () => {
 })
 
 test('report shows the four figures and words a loss', async () => {
-  show(<Report />, fakeApi({ monthReport: vi.fn(async () => ({ totalIncome: 60, profitOnSales: 20, expenses: 100, finalProfit: -80 })) }))
+  show(<Report />, fakeApi({ monthReport: vi.fn(async () => ({ totalIncome: 60, profitOnSales: 20, expenses: 100, finalProfit: -80, unpaidCredit: 0 })) }))
   expect(await screen.findByText('Loss ₹80.00')).toBeInTheDocument()
   for (const t of ['Total income', 'Profit on sales', 'Expenses', 'Final profit']) expect(screen.getByText(t)).toBeInTheDocument()
 })
 
 test('an empty month shows zeros', async () => {
   show(<Report />, fakeApi())
-  expect(await screen.findAllByText('₹0.00')).toHaveLength(4)
+  expect(await screen.findAllByText('₹0.00')).toHaveLength(5)
 })

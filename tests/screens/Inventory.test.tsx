@@ -30,7 +30,7 @@ test('search and filters narrow the rows', async () => {
 
 const history = () => fakeApi({ history: vi.fn(async () => ({
   entries: [{ id: 'e1', itemId: 'i1', qty: 10, costPrice: 10, sellPrice: 15, date: '2027-01-05', cancelled: false }],
-  sales: [{ id: 's1', itemId: 'i1', qty: 2, unitPrice: 15, unitCost: 10, date: '2027-01-10', cancelled: false }],
+  sales: [{ id: 's1', billId: 'b1', itemId: 'i1', qty: 2, unitPrice: 15, unitCost: 10, date: '2027-01-10', cancelled: false }],
 })) })
 const page = <Routes><Route path="/inventory/:itemId" element={<ItemHistory />} /></Routes>
 
@@ -41,7 +41,7 @@ test('editing a sale saves the new values', async () => {
   await userEvent.clear(screen.getByLabelText('Pieces'))
   await userEvent.type(screen.getByLabelText('Pieces'), '3')
   await userEvent.click(screen.getByRole('button', { name: 'Save change' }))
-  expect(api.updateSale).toHaveBeenCalledWith('s1', { qty: 3, price: 15, date: '2027-01-10' })
+  expect(api.updateSale).toHaveBeenCalledWith('s1', 3, 15)
 })
 
 test('cancel asks first', async () => {

@@ -1,112 +1,167 @@
 import { useRef, useState, type FormEvent } from 'react'
-import type { Item } from '../api/types'
+import type { Bill, CatalogItem, Method } from '../api/types'
+import BillView from '../components/BillView'
+import Scanner from '../components/Scanner'
 import { formatRupees, todayLocal } from '../lib/format'
+import { methodName } from '../lib/share'
 import { count, Field, itemLabel, message, money, Problem, Saved, useApi, useLoad } from '../ui'
+
+interface Line { itemId: string; qty: string; price?: string }
 
 export default function Sell() {
   const api = useApi()
-  const items = useLoad(() => api.items())
-  const sales = useLoad(() => api.salesOn(todayLocal()))
+  const items = useLoad(() => api.catalog())
+  const customers = useLoad(() => api.customers())
   const [search, setSearch] = useState('')
-  const [pickedId, setPickedId] = useState('')
-  const [qty, setQty] = useState('1')
-  const [typedPrice, setPrice] = useState<string>()
-  const picked = items.data?.find(i => i.itemId === pickedId)
-  const price = typedPrice ?? String(picked?.sellPrice ?? '')
-  const [error, setError] = useState('')
+  const [lines, setLines] = useState<Line[]>([])
+  const [method, setMethod] = useState<Method>('cash')
+  const [received, setReceived] = useState('')
+  const [customerId, setCustomerId] = useState('')
+  const [newCustomer, setNewCustomer] = useState({ name: '', phone: '' })
+  const [done, setDone] = useState<Bill>()
   const [saved, setSaved] = useState('')
+  const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const requestId = useRef('')
+  const requestId = useRef(crypto.randomUUID())
+  const newId = useRef(crypto.randomUUID())
   const saving = useRef(false)
   const searchBox = useRef<HTMLInputElement>(null)
 
-  const fresh = () => { requestId.current = crypto.randomUUID(); setError('') }
+  // A changed bill is a new request; an unchanged retry is not saved twice.
+  const touch = () => { requestId.current = crypto.randomUUID(); setError(''); setSaved('') }
   const words = search.toLowerCase().split(/\s+/).filter(Boolean)
-  const found = words.length ? items.data?.filter(i => words.every(w => itemLabel(i).toLowerCase().includes(w))).slice(0, 8) : []
+  const found = words.length ? (items.data ?? []).filter(i => words.every(w => `${itemLabel(i)} ${i.barcode}`.toLowerCase().includes(w))).slice(0, 8) : []
+  const rows = lines.flatMap(l => {
+    const item = items.data?.find(i => i.itemId === l.itemId)
+    return item ? [{ ...l, item, price: l.price ?? String(item.sellPrice) }] : []
+  })
+  const total = Math.round(rows.reduce((sum, r) => sum + Number(r.qty) * Number(r.price), 0) * 100) / 100
 
-  function pick(i: Item) {
-    fresh()
-    setPickedId(i.itemId)
-    setQty('1')
-    setPrice(undefined)
+  function add(item: CatalogItem) {
+    touch()
+    setDone(undefined)
+    setLines(old => old.some(l => l.itemId === item.itemId)
+      ? old.map(l => l.itemId === item.itemId ? { ...l, qty: String(Number(l.qty) + 1) } : l)
+      : [...old, { itemId: item.itemId, qty: '1' }])
+    setSearch('')
     items.reload()
-    setSaved('')
   }
+
+  function scanned(code: string) {
+    const item = items.data?.find(i => i.barcode === code.trim())
+    if (item) add(item)
+    else { setSearch(code); setError('No item has this barcode. Add the barcode to the item in Stock In.') }
+  }
+
+  function enter() {
+    const exact = items.data?.find(i => i.barcode && i.barcode === search.trim())
+    if (exact) add(exact)
+    else if (found.length === 1) add(found[0])
+  }
+
+  const change = (itemId: string, patch: Partial<Line>) => { touch(); setLines(old => old.map(l => l.itemId === itemId ? { ...l, ...patch } : l)) }
 
   async function submit(e: FormEvent) {
     e.preventDefault()
-    if (saving.current || !picked) return
+    if (saving.current) return
+    const name = newCustomer.name.trim()
+    if (method === 'credit' && !customerId && !name) return setError('Choose a customer, or type the new customer name')
     saving.current = true
     setBusy(true)
     setError('')
     try {
-      await api.recordSale({ requestId: requestId.current, itemId: picked.itemId, qty: Number(qty), price: Number(price), date: todayLocal() })
-      setPickedId('')
-      setSearch('')
-      setSaved('Sale saved')
+      let customer = customerId
+      if (method === 'credit' && !customer) {
+        await api.addCustomer({ id: newId.current, name, phone: newCustomer.phone.trim() })
+        customer = newId.current
+      }
+      const id = await api.createBill({
+        requestId: requestId.current, method, date: todayLocal(),
+        lines: rows.map(r => ({ itemId: r.itemId, qty: Number(r.qty), price: Number(r.price) })),
+        ...(method === 'credit' && { customerId: customer }),
+        ...(method === 'cash' && received && { received: Number(received) }),
+      })
+      setLines([])
+      setReceived('')
+      setCustomerId('')
+      setNewCustomer({ name: '', phone: '' })
+      setMethod('cash')
+      requestId.current = crypto.randomUUID()
+      newId.current = crypto.randomUUID()
+      setSaved('Bill saved')
       items.reload()
-      sales.reload()
+      customers.reload()
+      // The bill is already saved; failing to show it must not look like a failed sale.
+      await api.getBill(id).then(setDone, () => {})
       searchBox.current?.focus()
     } catch (err) {
       setError(message(err))
+      items.reload()
     } finally {
       saving.current = false
       setBusy(false)
     }
   }
 
-  async function cancel(id: string, what: string) {
-    if (!window.confirm(`Cancel the sale of ${what}? The pieces go back into stock.`)) return
-    try {
-      await api.cancelSale(id)
-      items.reload()
-      sales.reload()
-    } catch (err) {
-      setError(message(err))
-    }
-  }
-
-  const nameOf = (id: string) => { const i = items.data?.find(x => x.itemId === id); return i ? itemLabel(i) : '' }
-
   return (
     <>
       <h1>Sell</h1>
-      <Problem text={items.error || sales.error} />
-      <label className="field search"><span>Search item</span>
-        <input ref={searchBox} type="search" autoFocus value={search} onChange={e => { setSearch(e.target.value); setPickedId(''); setSaved('') }} />
+      <Problem text={items.error} />
+      <label className="field search"><span>Search or scan item</span>
+        <input ref={searchBox} type="search" autoFocus value={search}
+          onChange={e => { setSearch(e.target.value); setError('') }} onKeyDown={e => e.key === 'Enter' && enter()} />
       </label>
-      {!picked && found && found.length > 0 && (
+      <Scanner onCode={scanned} />
+      {found.length > 0 && (
         <ul className="results">
           {found.map(i => (
-            <li key={i.itemId}><button type="button" onClick={() => pick(i)}>
+            <li key={i.itemId}><button type="button" onClick={() => add(i)}>
               <span>{itemLabel(i)}</span><span>{formatRupees(i.sellPrice)}, {i.inStock} in stock</span>
             </button></li>
           ))}
         </ul>
       )}
-      {!picked && words.length > 0 && found?.length === 0 && <p>No item matches. Add it in Stock In first.</p>}
-      {picked && (
-        <form className="form" onSubmit={submit} noValidate={false}>
-          <p className="picked wide">{itemLabel(picked)} <span>{picked.inStock} in stock</span></p>
-          <Field label="Pieces" {...count} autoFocus value={qty} onChange={e => { fresh(); setQty(e.target.value) }} />
-          <Field label="Price per piece" {...money} value={price} onChange={e => { fresh(); setPrice(e.target.value) }} />
-          <p className="total wide">Total {formatRupees(Number(qty) * Number(price))}</p>
-          <div className="wide"><Problem text={error} /><button className="primary" disabled={busy}>Save sale</button></div>
+      {words.length > 0 && items.data && found.length === 0 && <p>No item matches.</p>}
+      {rows.length === 0 && <Problem text={error} />}
+      {rows.length > 0 && (
+        <form className="form" onSubmit={submit}>
+          <ul className="lines wide">
+            {rows.map(r => (
+              <li key={r.itemId} className="cart">
+                <span><strong>{itemLabel(r.item)}</strong><br />{r.item.inStock} in stock</span>
+                <Field label="Pieces" aria-label={`Pieces of ${itemLabel(r.item)}`} {...count} value={r.qty} onChange={e => change(r.itemId, { qty: e.target.value })} />
+                <Field label="Price" aria-label={`Price of ${itemLabel(r.item)}`} {...money} value={r.price} onChange={e => change(r.itemId, { price: e.target.value })} />
+                <button type="button" aria-label={`Remove ${itemLabel(r.item)}`} onClick={() => { touch(); setLines(old => old.filter(l => l.itemId !== r.itemId)) }}>Remove</button>
+              </li>
+            ))}
+          </ul>
+          <p className="total wide">Total {formatRupees(total)}</p>
+          <fieldset className="methods wide"><legend>Paid by</legend>
+            {(['cash', 'upi', 'credit'] as const).map(m => (
+              <label key={m}><input type="radio" name="method" checked={method === m} onChange={() => { touch(); setMethod(m) }} />{methodName[m]}</label>
+            ))}
+          </fieldset>
+          {method === 'cash' && <>
+            <Field label="Cash received" {...money} required={false} value={received} onChange={e => { touch(); setReceived(e.target.value) }} />
+            {Number(received) >= total && received && <p className="total">Change {formatRupees(Number(received) - total)}</p>}
+          </>}
+          {method === 'credit' && <>
+            <label className="field"><span>Customer</span>
+              <select value={customerId} onChange={e => { touch(); setCustomerId(e.target.value) }}>
+                <option value="">New customer</option>
+                {customers.data?.map(c => <option key={c.id} value={c.id}>{c.name}{c.phone && `, ${c.phone}`}</option>)}
+              </select>
+            </label>
+            {!customerId && <>
+              <Field label="New customer name" value={newCustomer.name} onChange={e => { touch(); newId.current = crypto.randomUUID(); setNewCustomer({ ...newCustomer, name: e.target.value }) }} />
+              <Field label="Phone" type="tel" value={newCustomer.phone} onChange={e => { touch(); newId.current = crypto.randomUUID(); setNewCustomer({ ...newCustomer, phone: e.target.value }) }} />
+            </>}
+          </>}
+          <div className="wide"><Problem text={error} /><button className="primary" disabled={busy}>Save bill</button></div>
         </form>
       )}
-      {!picked && <Problem text={error} />}
       <Saved text={saved} />
-      <h2>Sold today</h2>
-      {sales.data?.length === 0 && <p>No sales yet today.</p>}
-      <ul className="lines">
-        {sales.data?.slice().reverse().map(s => (
-          <li key={s.id}>
-            <span>{nameOf(s.itemId)}</span>
-            <span>{s.qty} × {formatRupees(s.unitPrice)} = {formatRupees(s.qty * s.unitPrice)}</span>
-            <button type="button" onClick={() => cancel(s.id, nameOf(s.itemId))}>Cancel sale</button>
-          </li>
-        ))}
-      </ul>
+      {done && <BillView bill={done} />}
     </>
   )
 }

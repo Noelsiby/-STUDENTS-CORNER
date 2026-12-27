@@ -1,12 +1,15 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { createContext, useCallback, useContext, useEffect, useState, type InputHTMLAttributes } from 'react'
-import type { Item, ShopApi } from './api/types'
+import type { Profile, ShopApi } from './api/types'
 
 export const ApiContext = createContext<ShopApi | null>(null)
 export const useApi = () => useContext(ApiContext)!
+export const ProfileContext = createContext<Profile | null>(null)
+// Only hides screens and buttons; the database enforces the same limits.
+export const useIsAdmin = () => useContext(ProfileContext)?.role === 'admin'
 
 export const itemLabel = (i: { category: string; brand: string; name: string }) => `${i.category}, ${i.brand}, ${i.name}`
-export const isLow = (i: Item) => i.inStock <= i.lowStock
+export const isLow = (i: { inStock: number; lowStock: number }) => i.inStock <= i.lowStock
 export const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 // Results belong to the values they were loaded for, so one month never shows under another.

@@ -45,19 +45,19 @@ test('editing an expense can be closed without saving', async () => {
 
 test('sell refreshes stock and price when the app is opened again', async () => {
   let current = item({ inStock: 0 })
-  const api = fakeApi({ items: vi.fn(async () => [current]) })
+  const api = fakeApi({ catalog: vi.fn(async () => [current]) })
   show(<Sell />, api)
-  await userEvent.type(screen.getByLabelText('Search item'), 'cel')
+  await userEvent.type(screen.getByLabelText('Search or scan item'), 'cel')
   await userEvent.click(await screen.findByRole('button', { name: /Cello/ }))
   current = item({ inStock: 50, sellPrice: 20 })
   await act(async () => { window.dispatchEvent(new Event('focus')) })
   expect(screen.getByText('50 in stock')).toBeInTheDocument()
-  expect(screen.getByLabelText('Price per piece')).toHaveValue(20)
+  expect(screen.getByLabelText('Price of Pen, Cello, Blue')).toHaveValue(20)
 })
 
 test('a month that fails to load does not show the previous month', async () => {
   const monthReport = vi.fn()
-    .mockResolvedValueOnce({ totalIncome: 60, profitOnSales: 20, expenses: 0, finalProfit: 20 })
+    .mockResolvedValueOnce({ totalIncome: 60, profitOnSales: 20, expenses: 0, finalProfit: 20, unpaidCredit: 0 })
     .mockImplementation(offline)
   show(<Report />, fakeApi({ monthReport }))
   await screen.findByText('₹60.00')

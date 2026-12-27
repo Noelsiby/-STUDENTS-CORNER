@@ -13,7 +13,7 @@ Do these once, on the computer. You create the accounts and type the passwords y
 1. Sign up at supabase.com and create a project. Pick a region near the shop (Mumbai, if offered). Save the database password somewhere safe.
 2. Open **SQL Editor**, paste the whole of `supabase/migrations/001_shop.sql`, and press **Run**. Run it once only. The editor may warn about row level security; the script turns it on itself.
 3. In **Authentication** settings, turn **off** "Allow new users to sign up". This matters: anyone who can sign up could read and change the shop's records.
-4. In **Authentication > Users**, add one user with the shop's email and a strong password.
+4. In **Authentication > Users**, add the **admin's** login first, with their email and a strong password. The first login created is the admin.
 5. From the project's API settings, copy the **Project URL** and the **anon** (publishable) key. Never use the `service_role` or secret key in this app.
 
 ## 2. Build the app with those values
@@ -35,17 +35,26 @@ Do these once, on the computer. You create the accounts and type the passwords y
 - **Android phone (Chrome):** open the address, menu, **Add to Home screen**.
 - **iPhone (Safari):** open the address, Share, **Add to Home Screen**.
 
-Sign in with the shop's email and password on each device.
+Each person signs in with their own email and password.
+
+## Adding a staff person
+
+1. In Supabase, **Authentication > Users**, add their email and a password.
+2. In the app, sign in as admin, open **Staff**, type their name, tick **Can use the app** and press **Save**.
+
+To stop someone, untick **Can use the app** and save.
 
 ## 5. Check before real use
 
-Items cannot be deleted, so test with a real item that you have 1 piece of.
+Test with a real item that you have 1 piece of.
 
 1. Add that item with 1 piece on the computer.
 2. Open Inventory on the phone. The item should be there.
 3. Open Sell on both, and save the sale of that last piece on both. One must succeed, and the other must say `Only 0 in stock`.
-4. Cancel the test sale and then the test stock entry (Inventory, tap the item).
+4. Cancel the test bill (**Bills**) and then the test stock entry (**Inventory**, tap the item).
+5. Sign in on the phone as a staff person. Stock In, Expenses and Report must not appear.
+6. Try the camera scanner and print one bill.
 
 ## Every week
 
-Press **Download backup** on the Home screen, and keep the four files on a pen drive or in online storage. The free database has no automatic backup, and may pause after about a week without use (you can restart it from the Supabase website).
+Press **Download backup** on the Home screen, and keep the seven files on a pen drive or in online storage. The free database has no automatic backup, and may pause after about a week without use (you can restart it from the Supabase website).

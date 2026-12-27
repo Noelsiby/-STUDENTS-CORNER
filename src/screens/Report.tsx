@@ -19,6 +19,7 @@ export default function Report() {
           <div><dt>Total income</dt><dd>{formatRupees(r.totalIncome)}</dd></div>
           <div><dt>Profit on sales</dt><dd>{formatRupees(r.profitOnSales)}</dd></div>
           <div><dt>Expenses</dt><dd>{formatRupees(r.expenses)}</dd></div>
+          <div><dt>Customer credit still unpaid</dt><dd>{formatRupees(r.unpaidCredit)}</dd></div>
           <div className={r.finalProfit < 0 ? 'final loss' : 'final'}><dt>Final profit</dt><dd>{r.finalProfit < 0 ? `Loss ${formatRupees(-r.finalProfit)}` : formatRupees(r.finalProfit)}</dd></div>
         </dl>
       )}
