@@ -1,10 +1,10 @@
 import { render } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { afterEach, vi } from 'vitest'
+import { beforeEach, vi } from 'vitest'
 import { ApiContext, ProfileContext } from '../src/ui'
 import type { Bill, CatalogItem, Item, Profile, Role, ShopApi } from '../src/api/types'
 
-afterEach(() => globalThis.sessionStorage?.clear())
+beforeEach(() => globalThis.sessionStorage?.clear())
 
 export const item = (o: Partial<Item> = {}): Item => ({ itemId: 'i1', category: 'Pen', brand: 'Cello', name: 'Blue', barcode: '', sellPrice: 15, avgCost: 10, lowStock: 5, bought: 10, sold: 2, inStock: 8, totalIncome: 30, profit: 10, ...o })
 export const bill = (o: Partial<Bill> = {}): Bill => ({ id: 'b1', number: 7, date: '2027-01-10', time: '2027-01-10T10:00:00Z', method: 'cash', received: 50, cancelled: false, by: 'Helper', cancelledBy: '', customer: '', phone: '', lines: [{ name: 'Pen, Cello, Blue', qty: 2, price: 15, listPrice: 15 }], total: 30, ...o })
