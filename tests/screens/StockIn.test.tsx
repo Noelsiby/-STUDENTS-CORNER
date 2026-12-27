@@ -45,3 +45,17 @@ test('a failed save keeps the fields and retries with the same request', async (
   const calls = addStock.mock.calls as unknown as [{ requestId: string }][]
   expect(calls[1][0].requestId).toBe(calls[0][0].requestId)
 })
+
+test('nothing can be typed while a save is still running, so it is not wiped', async () => {
+  let finish = () => {}
+  const addStock = vi.fn(() => new Promise<string>(resolve => { finish = () => resolve('i1') }))
+  show(<StockIn />, fakeApi({ addStock }))
+  await fill()
+  await userEvent.click(screen.getByRole('button', { name: 'Add stock' }))
+  expect(screen.getByLabelText('Item name')).toBeDisabled()
+  expect(screen.getByLabelText('Existing item')).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Saving…' })).toBeDisabled()
+  finish()
+  expect(await screen.findByText('Stock added')).toBeInTheDocument()
+  expect(screen.getByLabelText('Item name')).toBeEnabled()
+})

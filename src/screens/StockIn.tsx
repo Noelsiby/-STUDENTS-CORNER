@@ -57,6 +57,8 @@ export default function StockIn() {
       <h1>Stock In</h1>
       <Problem text={items.error} />
       <form className="form" onSubmit={submit}>
+        {/* Locked while saving: the form clears on success and would wipe anything typed meanwhile. */}
+        <fieldset className="lock" disabled={busy}>
         <label className="field wide"><span>Existing item</span>
           <select value={chosen} onChange={e => choose(e.target.value)}>
             <option value="">New item</option>
@@ -75,7 +77,8 @@ export default function StockIn() {
         <datalist id="categories">{suggestions('category')}</datalist>
         <datalist id="brands">{suggestions('brand')}</datalist>
         {form.cost && form.sell && Number(form.sell) < Number(form.cost) && <p className="warn wide">Selling price is below cost</p>}
-        <div className="wide"><Problem text={error} /><button className="primary" disabled={busy}>Add stock</button></div>
+        </fieldset>
+        <div className="wide"><Problem text={error} /><button className="primary" disabled={busy}>{busy ? 'Saving…' : 'Add stock'}</button></div>
       </form>
       <Saved text={saved} />
     </>
