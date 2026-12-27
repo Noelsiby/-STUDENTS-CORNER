@@ -27,6 +27,7 @@ export function createShopApi(db: Backend): ShopApi {
     signIn: (e, p) => db.signIn(e, p),
     signOut: () => db.signOut(),
     isSignedIn: () => db.isSignedIn(),
+    onSignedOut: cb => db.onSignedOut(cb),
     items,
     async history(itemId) {
       const q = { eq: [['item_id', itemId]] as [string, unknown][], active: true, order: ['seq'] }
@@ -41,7 +42,11 @@ export function createShopApi(db: Backend): ShopApi {
     cancelSale: id => call('cancel_sale', { p_id: id }),
     updateStockEntry: (id, i) => call('update_stock_entry', { p_id: id, p_qty: i.qty, p_cost: i.cost, p_sell: i.sell, p_date: i.date }),
     cancelStockEntry: id => call('cancel_stock_entry', { p_id: id }),
-    updateItem: (id, p) => db.update('items', { category: p.category.trim(), brand: p.brand.trim(), name: p.name.trim(), sell_price: p.sellPrice, low_stock: p.lowStock }, ['id', id]),
+    async updateItem(id, p) {
+      const values: Row = { category: p.category?.trim(), brand: p.brand?.trim(), name: p.name?.trim(), sell_price: p.sellPrice, low_stock: p.lowStock }
+      const changed = Object.fromEntries(Object.entries(values).filter(([, v]) => v !== undefined))
+      if (Object.keys(changed).length) await db.update('items', changed, ['id', id])
+    },
     async expenses(month) {
       return (await all('expenses', { active: true, gte: ['expense_date', month], lt: ['expense_date', nextMonth(month)], order: ['expense_date', 'id'] }))
         .map(toExpense).map(({ cancelled, ...e }) => e)

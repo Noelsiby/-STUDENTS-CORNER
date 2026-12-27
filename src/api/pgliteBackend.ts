@@ -22,6 +22,7 @@ export function createPgliteBackend(dataDir?: string): Backend {
     async signIn() {},
     async signOut() {},
     async isSignedIn() { return true },
+    onSignedOut() { return () => {} },
     async rpc(fn, params) {
       const keys = Object.keys(params)
       const args = keys.map((k, i) => `${k} => $${i + 1}`).join(', ')

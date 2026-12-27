@@ -8,9 +8,11 @@ export default function Sell() {
   const items = useLoad(() => api.items())
   const sales = useLoad(() => api.salesOn(todayLocal()))
   const [search, setSearch] = useState('')
-  const [picked, setPicked] = useState<Item>()
+  const [pickedId, setPickedId] = useState('')
   const [qty, setQty] = useState('1')
-  const [price, setPrice] = useState('')
+  const [typedPrice, setPrice] = useState<string>()
+  const picked = items.data?.find(i => i.itemId === pickedId)
+  const price = typedPrice ?? String(picked?.sellPrice ?? '')
   const [error, setError] = useState('')
   const [saved, setSaved] = useState('')
   const [busy, setBusy] = useState(false)
@@ -24,22 +26,22 @@ export default function Sell() {
 
   function pick(i: Item) {
     fresh()
-    setPicked(i)
+    setPickedId(i.itemId)
     setQty('1')
-    setPrice(String(i.sellPrice))
+    setPrice(undefined)
+    items.reload()
     setSaved('')
   }
 
   async function submit(e: FormEvent) {
     e.preventDefault()
     if (saving.current || !picked) return
-    if (Number(qty) > picked.inStock) return setError(`Only ${picked.inStock} in stock`)
     saving.current = true
     setBusy(true)
     setError('')
     try {
       await api.recordSale({ requestId: requestId.current, itemId: picked.itemId, qty: Number(qty), price: Number(price), date: todayLocal() })
-      setPicked(undefined)
+      setPickedId('')
       setSearch('')
       setSaved('Sale saved')
       items.reload()
@@ -71,7 +73,7 @@ export default function Sell() {
       <h1>Sell</h1>
       <Problem text={items.error || sales.error} />
       <label className="field search"><span>Search item</span>
-        <input ref={searchBox} type="search" autoFocus value={search} onChange={e => { setSearch(e.target.value); setPicked(undefined); setSaved('') }} />
+        <input ref={searchBox} type="search" autoFocus value={search} onChange={e => { setSearch(e.target.value); setPickedId(''); setSaved('') }} />
       </label>
       {!picked && found && found.length > 0 && (
         <ul className="results">

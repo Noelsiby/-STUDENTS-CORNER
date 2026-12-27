@@ -16,8 +16,18 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
   return {
     demo: false,
     async signIn(email, password) { check(await client.auth.signInWithPassword({ email, password })) },
-    async signOut() { check(await client.auth.signOut()) },
-    async isSignedIn() { return (await client.auth.getSession()).data.session != null },
+    // 'local' ends the session on this device only; the other device stays signed in.
+    async signOut() { check(await client.auth.signOut({ scope: 'local' })) },
+    async isSignedIn() {
+      const { data, error } = await client.auth.getSession()
+      // No internet while refreshing is not the same as being signed out.
+      if (error?.name === 'AuthRetryableFetchError') throw new Error(friendlyError(error.message))
+      return data.session != null
+    },
+    onSignedOut(callback) {
+      const { data } = client.auth.onAuthStateChange(event => { if (event === 'SIGNED_OUT') callback() })
+      return () => data.subscription.unsubscribe()
+    },
     async rpc(fn, params) { return check(await client.rpc(fn, params)).data },
     async select(table, q) {
       let query = client.from(table).select('*')

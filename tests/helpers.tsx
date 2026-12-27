@@ -10,6 +10,7 @@ export function fakeApi(o: Partial<ShopApi> = {}): ShopApi {
   const none = () => vi.fn(async () => {})
   return {
     demo: false,
+    onSignedOut: () => () => {},
     signIn: none(), signOut: none(), isSignedIn: vi.fn(async () => true),
     items: vi.fn(async () => [item()]),
     history: vi.fn(async () => ({ entries: [], sales: [] })),

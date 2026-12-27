@@ -22,10 +22,22 @@ export default function Home() {
   const backup = useLoad(() => api.lastBackupAt())
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [confirm, setConfirm] = useState(false)
 
   const low = items.data?.filter(isLow)
   const overdue = backup.data !== undefined && (backup.data === null || Date.now() - new Date(backup.data).getTime() > week)
   const profit = report.data?.finalProfit
+
+  async function done() {
+    setError('')
+    try {
+      await api.markBackup()
+      setConfirm(false)
+      backup.reload()
+    } catch (err) {
+      setError(message(err))
+    }
+  }
 
   async function save() {
     setBusy(true)
@@ -34,8 +46,7 @@ export default function Home() {
       const all = await api.exportAll()
       const files = { items: all.items, 'stock-entries': all.stockEntries, sales: all.sales, expenses: all.expenses }
       for (const [name, rows] of Object.entries(files)) download(`students-corner-${name}-${todayLocal()}.csv`, toCsv(rows))
-      await api.markBackup()
-      backup.reload()
+      setConfirm(true)
     } catch (err) {
       setError(message(err))
     } finally {
@@ -59,6 +70,12 @@ export default function Home() {
       <h2>Backup</h2>
       {overdue && <p className="warn">No backup in the last 7 days. Download one and keep it on a pen drive or online.</p>}
       <button type="button" disabled={busy} onClick={save}>Download backup</button>
+      {confirm && (
+        <div className="warn">
+          <p>4 files were sent to your Downloads folder. If the browser asked to allow several downloads, allow it and download again.</p>
+          <button type="button" className="primary" onClick={done}>Yes, all 4 files are saved</button>
+        </div>
+      )}
     </>
   )
 }

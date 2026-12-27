@@ -9,7 +9,7 @@ import Report from './screens/Report'
 import Sell from './screens/Sell'
 import SignIn from './screens/SignIn'
 import StockIn from './screens/StockIn'
-import { useApi } from './ui'
+import { message, Problem, useApi } from './ui'
 
 const main = [['/', 'Home'], ['/sell', 'Sell'], ['/stock-in', 'Stock In'], ['/inventory', 'Inventory']]
 const more = [['/expenses', 'Expenses'], ['/report', 'Report']]
@@ -21,9 +21,13 @@ export default function App() {
   const [open, setOpen] = useState(false)
   const path = useLocation().pathname
 
-  useEffect(() => { api.isSignedIn().then(setSignedIn, () => setSignedIn(false)) }, [api])
+  const [error, setError] = useState('')
+  const check = () => { setError(''); api.isSignedIn().then(setSignedIn, e => setError(message(e))) }
+  useEffect(check, [api])
+  useEffect(() => api.onSignedOut(() => setSignedIn(false)), [api])
   useEffect(() => setOpen(false), [path])
 
+  if (signedIn === undefined && error) return <div className="sign-in"><Problem text={error} /><button className="primary" onClick={check}>Try again</button></div>
   if (signedIn === undefined) return <p className="loading">Opening the shop…</p>
   if (!signedIn) return <SignIn onSignedIn={() => setSignedIn(true)} />
 
@@ -37,12 +41,13 @@ export default function App() {
             <button type="button" className="more-button" aria-expanded={open} onClick={() => setOpen(!open)}>More</button>
             <div className={open ? 'more open' : 'more'}>
               {links(more)}
-              {!api.demo && <button type="button" onClick={() => api.signOut().then(() => setSignedIn(false))}>Sign out</button>}
+              {!api.demo && <button type="button" onClick={() => api.signOut().then(() => setSignedIn(false), e => setError(message(e)))}>Sign out</button>}
             </div>
           </nav>
         </header>
         <main>
           {api.demo && <p className="demo">Demo mode. Records stay on this device only.</p>}
+          <Problem text={error} />
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/sell" element={<Sell />} />

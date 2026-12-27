@@ -41,3 +41,20 @@ test('cancelling the latest entry restores the earlier selling price', async () 
   await db.query('select cancel_stock_entry($1)', [latest.id])
   expect((await summary(db, id)).sellPrice).toBe(15)
 })
+
+test('correcting pieces or cost keeps a price set on the item', async () => {
+  const id = await addStock(db, { qty: 10, sell: 15 })
+  await db.query('update items set sell_price = 18 where id = $1', [id])
+  const [e] = await entries(id)
+  await db.query('select update_stock_entry($1,12,10,15,$2)', [e.id, '2027-01-05'])
+  expect((await summary(db, id)).sellPrice).toBe(18)
+})
+
+test('cancelling an entry keeps a price set on the item', async () => {
+  const id = await addStock(db, { sell: 15 })
+  await addStock(db, { sell: 25 })
+  await db.query('update items set sell_price = 30 where id = $1', [id])
+  const [, latest] = await entries(id)
+  await db.query('select cancel_stock_entry($1)', [latest.id])
+  expect((await summary(db, id)).sellPrice).toBe(30)
+})

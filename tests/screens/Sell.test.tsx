@@ -30,14 +30,13 @@ test('double click saves one sale', async () => {
 })
 
 test('more than the stock is stopped', async () => {
-  const api = fakeApi()
-  show(<Sell />, api)
+  const recordSale = vi.fn(async () => { throw new Error('Only 8 in stock') })
+  show(<Sell />, fakeApi({ recordSale }))
   await pick()
   await userEvent.clear(screen.getByLabelText('Pieces'))
   await userEvent.type(screen.getByLabelText('Pieces'), '9')
   await userEvent.click(screen.getByRole('button', { name: 'Save sale' }))
-  expect(screen.getByRole('alert')).toHaveTextContent('Only 8 in stock')
-  expect(api.recordSale).not.toHaveBeenCalled()
+  expect(await screen.findByRole('alert')).toHaveTextContent('Only 8 in stock')
 })
 
 test('a failed save keeps the values and reuses the request', async () => {

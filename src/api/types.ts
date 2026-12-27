@@ -17,6 +17,7 @@ export interface ShopApi {
   signIn(email: string, password: string): Promise<void>
   signOut(): Promise<void>
   isSignedIn(): Promise<boolean>
+  onSignedOut(callback: () => void): () => void
   items(): Promise<Item[]>
   history(itemId: string): Promise<{ entries: StockEntry[]; sales: Sale[] }>
   addStock(input: StockInput): Promise<string>
@@ -25,7 +26,7 @@ export interface ShopApi {
   cancelSale(id: string): Promise<void>
   updateStockEntry(id: string, input: EntryEdit): Promise<void>
   cancelStockEntry(id: string): Promise<void>
-  updateItem(id: string, patch: ItemPatch): Promise<void>
+  updateItem(id: string, patch: Partial<ItemPatch>): Promise<void>
   expenses(month: string): Promise<Expense[]>
   saveExpense(expense: Expense): Promise<void>
   cancelExpense(id: string): Promise<void>
@@ -44,6 +45,7 @@ export interface Backend {
   signIn(email: string, password: string): Promise<void>
   signOut(): Promise<void>
   isSignedIn(): Promise<boolean>
+  onSignedOut(callback: () => void): () => void
   rpc(fn: string, params: Row): Promise<Row[] | string | null>
   select(table: string, query: Query): Promise<Row[]>
   upsert(table: string, values: Row): Promise<void>

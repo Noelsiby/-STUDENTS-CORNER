@@ -176,15 +176,19 @@ end $$;
 -- After a correction the selling price follows the latest remaining entry.
 create function update_stock_entry(p_id uuid, p_qty int, p_cost numeric, p_sell numeric, p_date date)
   returns void language plpgsql as $$
-declare v_item uuid;
+declare
+  v_item uuid;
+  v_old_sell numeric;
 begin
   select item_id into v_item from stock_entries where id = p_id;
   if not found then raise exception 'Stock entry not found'; end if;
   perform 1 from items where id = v_item for update;
+  select sell_price into v_old_sell from stock_entries where id = p_id;
   update stock_entries set qty = p_qty, cost_price = p_cost, sell_price = p_sell, entry_date = p_date
    where id = p_id and cancelled_at is null;
   if not found then raise exception 'Stock entry was already cancelled'; end if;
-  if p_id = (select id from stock_entries where item_id = v_item and cancelled_at is null order by seq desc limit 1) then
+  if p_sell is distinct from v_old_sell
+     and p_id = (select id from stock_entries where item_id = v_item and cancelled_at is null order by seq desc limit 1) then
     update items set sell_price = p_sell where id = v_item;
   end if;
   perform recalc_item(v_item);
@@ -203,7 +207,7 @@ begin
   if found and p_id = v_latest then
     update items set sell_price = coalesce((select sell_price from stock_entries
       where item_id = v_item and cancelled_at is null order by seq desc limit 1), sell_price)
-     where id = v_item;
+     where id = v_item and sell_price = (select sell_price from stock_entries where id = p_id);
   end if;
   perform recalc_item(v_item);
 end $$;

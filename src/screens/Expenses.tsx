@@ -15,6 +15,10 @@ export default function Expenses() {
   const newId = useRef(crypto.randomUUID())
   const saving = useRef(false)
 
+  // A changed form is a new request; an expense being edited keeps its own id.
+  const change = (patch: Partial<ReturnType<typeof blank>>) => { newId.current = crypto.randomUUID(); setForm(f => ({ ...f, ...patch })) }
+  const close = () => { setError(''); newId.current = crypto.randomUUID(); setForm(blank()) }
+
   async function submit(e: FormEvent) {
     e.preventDefault()
     if (saving.current) return
@@ -48,18 +52,18 @@ export default function Expenses() {
     <>
       <h1>Expenses</h1>
       <form className="form" onSubmit={submit} noValidate>
-        <Field label="Date" type="date" value={form.date} onChange={e => setForm({ ...form, date: e.target.value })} />
+        <Field label="Date" type="date" value={form.date} onChange={e => change({ date: e.target.value })} />
         <label className="field"><span>Type</span>
-          <select value={form.type} onChange={e => setForm({ ...form, type: e.target.value as ExpenseType })}>
+          <select value={form.type} onChange={e => change({ type: e.target.value as ExpenseType })}>
             {Object.entries(typeNames).map(([v, n]) => <option key={v} value={v}>{n}</option>)}
           </select>
         </label>
-        <Field label="Amount" {...money} value={form.amount} onChange={e => setForm({ ...form, amount: e.target.value })} />
-        <Field label="Note" value={form.note} onChange={e => setForm({ ...form, note: e.target.value })} />
-        <div className="wide"><Problem text={error || list.error} /><button className="primary">{form.id ? 'Save change' : 'Add expense'}</button></div>
+        <Field label="Amount" {...money} value={form.amount} onChange={e => change({ amount: e.target.value })} />
+        <Field label="Note" value={form.note} onChange={e => change({ note: e.target.value })} />
+        <div className="wide"><Problem text={error || list.error} /><button className="primary">{form.id ? 'Save change' : 'Add expense'}</button> {form.id && <button type="button" onClick={close}>Close</button>}</div>
       </form>
       <Field label="Month" type="month" value={month} onChange={e => e.target.value && setMonth(e.target.value)} />
-      <p className="total">{`Month total ${formatRupees(list.data?.reduce((sum, x) => sum + x.amount, 0) ?? 0)}`}</p>
+      {list.data && <p className="total">{`Month total ${formatRupees(list.data.reduce((sum, x) => sum + x.amount, 0))}`}</p>}
       <ul className="lines">
         {list.data?.map(x => (
           <li key={x.id}>

@@ -8,16 +8,20 @@ type Editing = { kind: 'sale' | 'entry'; id: string; qty: string; cost: string; 
 
 function ItemForm({ item, onSaved }: { item: Item; onSaved: () => void }) {
   const api = useApi()
-  const [form, setForm] = useState({ category: item.category, brand: item.brand, name: item.name, sellPrice: String(item.sellPrice), lowStock: String(item.lowStock) })
+  // Only what the owner typed is kept and sent; everything else follows the latest record.
+  const [edits, setEdits] = useState<Partial<Record<'category' | 'brand' | 'name' | 'sellPrice' | 'lowStock', string>>>({})
+  const form = { category: item.category, brand: item.brand, name: item.name, sellPrice: String(item.sellPrice), lowStock: String(item.lowStock), ...edits }
   const [error, setError] = useState('')
   const [saved, setSaved] = useState('')
-  const bind = (key: keyof typeof form) => ({ value: form[key], onChange: (e: { target: { value: string } }) => { setSaved(''); setForm({ ...form, [key]: e.target.value }) } })
+  const bind = (key: keyof typeof form) => ({ value: form[key], onChange: (e: { target: { value: string } }) => { setSaved(''); setEdits({ ...edits, [key]: e.target.value }) } })
 
   async function submit(e: FormEvent) {
     e.preventDefault()
     setError('')
     try {
-      await api.updateItem(item.itemId, { ...form, sellPrice: Number(form.sellPrice), lowStock: Number(form.lowStock) })
+      const { sellPrice, lowStock, ...names } = edits
+      await api.updateItem(item.itemId, { ...names, ...(sellPrice !== undefined && { sellPrice: Number(sellPrice) }), ...(lowStock !== undefined && { lowStock: Number(lowStock) }) })
+      setEdits({})
       setSaved('Item saved')
       onSaved()
     } catch (err) {

@@ -9,17 +9,28 @@ export const itemLabel = (i: { category: string; brand: string; name: string }) 
 export const isLow = (i: Item) => i.inStock <= i.lowStock
 export const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
+// Results belong to the values they were loaded for, so one month never shows under another.
+// Loads again when the app comes back to the front, to pick up changes from the other device.
 export function useLoad<T>(load: () => Promise<T>, deps: unknown[] = []) {
-  const [data, setData] = useState<T>()
-  const [error, setError] = useState('')
+  const key = JSON.stringify(deps)
+  const [result, setResult] = useState<{ key: string; data?: T; error: string }>({ key, error: '' })
   const [tick, setTick] = useState(0)
+  const reload = useCallback(() => setTick(t => t + 1), [])
   useEffect(() => {
     let current = true
-    setError('')
-    load().then(d => { if (current) setData(d) }, e => { if (current) setError(message(e)) })
+    load().then(
+      data => { if (current) setResult({ key, data, error: '' }) },
+      e => { if (current) setResult(old => ({ key, data: old.key === key ? old.data : undefined, error: message(e) })) })
     return () => { current = false }
-  }, [tick, ...deps])
-  return { data, error, reload: useCallback(() => setTick(t => t + 1), []) }
+  }, [tick, key])
+  useEffect(() => {
+    const back = () => { if (document.visibilityState === 'visible') reload() }
+    window.addEventListener('focus', back)
+    document.addEventListener('visibilitychange', back)
+    return () => { window.removeEventListener('focus', back); document.removeEventListener('visibilitychange', back) }
+  }, [reload])
+  const now = result.key === key
+  return { data: now ? result.data : undefined, error: now ? result.error : '', reload }
 }
 
 export function Field({ label, ...props }: { label: string } & InputHTMLAttributes<HTMLInputElement>) {

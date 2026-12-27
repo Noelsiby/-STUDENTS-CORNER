@@ -23,3 +23,15 @@ test('no reminder after a recent backup', async () => {
   await vi.waitFor(() => expect(api.lastBackupAt).toHaveBeenCalled())
   expect(screen.queryByText(/No backup in the last 7 days/)).not.toBeInTheDocument()
 })
+
+test('backup counts only after the owner confirms the files', async () => {
+  const api = fakeApi()
+  URL.createObjectURL = () => 'blob:x'
+  HTMLAnchorElement.prototype.click = () => {}
+  show(<Home />, api)
+  const { default: userEvent } = await import('@testing-library/user-event')
+  await userEvent.click(await screen.findByRole('button', { name: 'Download backup' }))
+  expect(api.markBackup).not.toHaveBeenCalled()
+  await userEvent.click(await screen.findByRole('button', { name: 'Yes, all 4 files are saved' }))
+  expect(api.markBackup).toHaveBeenCalledTimes(1)
+})

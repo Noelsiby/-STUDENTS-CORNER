@@ -68,7 +68,7 @@ export default function StockIn() {
         <Field label="Pieces" {...count} {...bind('qty')} />
         <Field label="Cost price per piece" {...money} {...bind('cost')} />
         <Field label="Selling price per piece" {...money} {...bind('sell')} />
-        <Field label="Date" type="date" required value={date} onChange={e => setDate(e.target.value)} />
+        <Field label="Date" type="date" required value={date} onChange={e => { change({}); setDate(e.target.value) }} />
         <datalist id="categories">{suggestions('category')}</datalist>
         <datalist id="brands">{suggestions('brand')}</datalist>
         {form.cost && form.sell && Number(form.sell) < Number(form.cost) && <p className="warn wide">Selling price is below cost</p>}
