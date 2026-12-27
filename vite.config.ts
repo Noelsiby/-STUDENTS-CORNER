@@ -5,5 +5,5 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [react()],
   optimizeDeps: { exclude: ['@electric-sql/pglite'] },
-  test: { environment: 'node', testTimeout: 30000, hookTimeout: 30000 },
+  test: { environment: 'node', setupFiles: ['tests/setup.ts'], testTimeout: 30000, hookTimeout: 30000 },
 })
