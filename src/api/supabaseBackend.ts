@@ -1,0 +1,34 @@
+import { createClient } from '@supabase/supabase-js'
+import type { Backend, Row } from './types'
+
+export function friendlyError(message: string): string {
+  return /failed to fetch|networkerror|network request failed|load failed/i.test(message)
+    ? 'Could not reach the internet. Try again; it will not be saved twice.'
+    : message
+}
+
+export function createSupabaseBackend(url: string, anonKey: string): Backend {
+  const client = createClient(url, anonKey)
+  const check = <T extends { error: { message: string } | null }>(r: T): T => {
+    if (r.error) throw new Error(friendlyError(r.error.message))
+    return r
+  }
+  return {
+    demo: false,
+    async signIn(email, password) { check(await client.auth.signInWithPassword({ email, password })) },
+    async signOut() { check(await client.auth.signOut()) },
+    async isSignedIn() { return (await client.auth.getSession()).data.session != null },
+    async rpc(fn, params) { return check(await client.rpc(fn, params)).data },
+    async select(table, q) {
+      let query = client.from(table).select('*')
+      q.eq?.forEach(([c, v]) => { query = query.eq(c, v as string) })
+      if (q.gte) query = query.gte(q.gte[0], q.gte[1])
+      if (q.lt) query = query.lt(q.lt[0], q.lt[1])
+      if (q.active) query = query.is('cancelled_at', null)
+      q.order.forEach(c => { query = query.order(c) })
+      return (check(await query.range(...q.range)).data ?? []) as Row[]
+    },
+    async upsert(table, values) { check(await client.from(table).upsert(values)) },
+    async update(table, values, [col, id]) { check(await client.from(table).update(values).eq(col, id as string)) },
+  }
+}
