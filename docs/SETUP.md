@@ -43,16 +43,19 @@ No SMS is sent. In **Authentication > Users**, type the 10-digit number followed
 
 Each person can change their own password in the app under **More > Password**.
 
+## The staff function (once)
+
+In Supabase open **Edge Functions**, deploy a new function named `staff-admin` with the editor, and paste the whole of `supabase/functions/staff-admin/index.ts`. Turn **off** "Verify JWT" for it; the function checks the signed-in admin itself. After this the admin adds staff and sets their passwords on the **Staff** screen.
+
 ## Adding a staff person
 
-1. In Supabase, **Authentication > Users**, add their email (or mobile login, see above) and a password.
-2. In the app, sign in as admin, open **Staff**, type their name, tick **Can use the app** and press **Save**.
+In the app, sign in as admin, open **Staff**, type their name, mobile number and a first password, and press **Add staff**.
 
-To stop someone, untick **Can use the app** and save.
+To stop someone, untick **Can use the app** and save. If they forget their password, type a new one under their name and press **Set new password**.
 
 ## Forgotten password
 
-Set a new one in Supabase under **Authentication > Users** (the app sends no reset messages). If you delete the admin's login and add it again, the new login becomes the admin.
+The app sends no reset messages. The admin sets staff passwords on the **Staff** screen; set the admin's own in Supabase under **Authentication > Users**. If you delete the admin's login and add it again, the new login becomes the admin.
 
 ## 5. Check before real use
 

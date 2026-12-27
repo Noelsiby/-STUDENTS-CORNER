@@ -33,6 +33,7 @@ export function createPgliteBackend(dataDir?: string): Backend {
     async signIn() {},
     async signOut() {},
     async changePassword() { throw new Error('The demo has no passwords to change.') },
+    async staffAdmin() { throw new Error('The demo cannot create logins.') },
     async isSignedIn() { return true },
     onSignedOut() { return () => {} },
     async switchDemoRole(role) { await signedInAs(await ready(), role) },

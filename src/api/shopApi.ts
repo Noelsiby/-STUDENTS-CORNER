@@ -45,6 +45,8 @@ export function createShopApi(db: Backend): ShopApi {
       return r ? { userId: r.user_id, name: r.name, role: r.role, active: r.active } : null
     },
     staff: async () => (await all('staff', { order: ['email', 'user_id'] })).map(r => ({ userId: r.user_id, email: r.email, name: r.name, role: r.role, active: r.active })),
+    addStaff: (name, mobile, password) => plain(db.staffAdmin({ action: 'add', name, mobile, password })),
+    resetPassword: (userId, password) => plain(db.staffAdmin({ action: 'password', userId, password })),
     setStaff: (id, name, role, active) => call('set_staff', { p_user: id, p_name: name, p_role: role, p_active: active }),
     catalog: async () => (await rows('catalog')).map(toCatalog),
     items,

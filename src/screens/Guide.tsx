@@ -24,10 +24,10 @@ const topics = (admin: boolean): Topic[] => [
   { title: 'Expenses', picture: 'expenses', adminOnly: true, steps: ['Choose the type.', 'Type the amount.', 'Press Add expense.'] },
   { title: 'Monthly report', picture: 'report', adminOnly: true, steps: ['Choose the month. You see income, profit, expenses, unpaid credit and best-selling items.'] },
   { title: 'Staff activity', picture: 'activity', adminOnly: true, steps: ['Choose the date. You see what each person sold and cancelled.'] },
-  { title: 'Staff: who can use the app', picture: 'staff', adminOnly: true, steps: ['Type the person’s name.', 'Choose Staff or Admin.', 'Tick "Can use the app" and press Save.'],
-    tip: 'A new login is made first in Supabase (Authentication, then Users). As the email, type the mobile number followed by @mobile.example.com.' },
+  { title: 'Staff: who can use the app', picture: 'staff', adminOnly: true, steps: ['To add a person, type their name, mobile number and a first password, then press Add staff.', 'To stop someone, remove the tick on "Can use the app" and press Save.', 'If staff forget their password, type a new one and press Set new password.'],
+    tip: 'Tell the person their first password. They can change it under More, then Password.' },
   { title: 'Change your password', picture: 'password', steps: ['Type the current password, then the new one twice, and press Change password.'],
-    tip: 'Forgot it? The app cannot send a reset message. Ask the person who looks after Supabase to set a new one.' },
+    tip: 'Forgot it? Staff can ask the admin to set a new one. If the admin forgets, the person who looks after Supabase sets it.' },
 ]
 
 const services = [

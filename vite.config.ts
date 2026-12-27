@@ -20,5 +20,7 @@ export default defineConfig({
     }),
   ],
   optimizeDeps: { exclude: ['@electric-sql/pglite'] },
+  // The server function imports Deno's way; tests read it from node_modules.
+  resolve: { alias: { 'npm:@supabase/supabase-js@2': '@supabase/supabase-js' } },
   test: { environment: 'node', setupFiles: ['tests/setup.ts'], testTimeout: 30000, hookTimeout: 30000 },
 })

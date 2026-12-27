@@ -21,6 +21,11 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
       if (error) throw new Error(error.message === 'Invalid login credentials' ? 'The current password is wrong' : friendlyError(error.message))
       check(await client.auth.updateUser({ password: next }))
     },
+    async staffAdmin(body) {
+      const { data, error } = await client.functions.invoke('staff-admin', { body })
+      if (error) throw new Error(error.name === 'FunctionsHttpError' ? 'Adding staff is not set up on the server yet.' : friendlyError(error.message))
+      if (data.error) throw new Error(friendlyError(data.error))
+    },
     // 'local' ends the session on this device only; the other device stays signed in.
     async signOut() { check(await client.auth.signOut({ scope: 'local' })) },
     async isSignedIn() {

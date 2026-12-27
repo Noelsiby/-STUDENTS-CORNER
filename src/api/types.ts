@@ -34,6 +34,8 @@ export interface ShopApi {
   profile(): Promise<Profile | null>
   staff(): Promise<StaffMember[]>
   setStaff(userId: string, name: string, role: Role, active: boolean): Promise<void>
+  addStaff(name: string, mobile: string, password: string): Promise<void>
+  resetPassword(userId: string, password: string): Promise<void>
   catalog(): Promise<CatalogItem[]>
   items(): Promise<Item[]>
   history(itemId: string): Promise<{ entries: StockEntry[]; sales: Sale[] }>
@@ -73,6 +75,7 @@ export interface Backend {
   signIn(email: string, password: string): Promise<void>
   signOut(): Promise<void>
   changePassword(current: string, next: string): Promise<void>
+  staffAdmin(body: Row): Promise<void>
   isSignedIn(): Promise<boolean>
   onSignedOut(callback: () => void): () => void
   switchDemoRole?(role: Role): Promise<void>

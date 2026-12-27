@@ -84,3 +84,28 @@ test('the admin names and stops a staff login', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Save h@shop' }))
   expect(api.setStaff).toHaveBeenCalledWith('u', 'Ravi', 'staff', true)
 })
+
+test('the admin adds a staff login with a name, mobile number and password', async () => {
+  const api = fakeApi()
+  show(<Staff />, api)
+  await userEvent.type(screen.getByLabelText('Name of new staff'), 'Ravi')
+  await userEvent.type(screen.getByLabelText('Mobile number'), '9876543210')
+  await userEvent.type(screen.getByLabelText('First password'), 'secret-pass')
+  await userEvent.click(screen.getByRole('button', { name: 'Add staff' }))
+  expect(api.addStaff).toHaveBeenCalledWith('Ravi', '9876543210', 'secret-pass')
+  expect(await screen.findByText('Staff added. They can sign in now.')).toBeInTheDocument()
+  expect(screen.getByLabelText('First password')).toHaveValue('')
+})
+
+test('the admin sets a new password for staff, and not for an admin', async () => {
+  const api = fakeApi({ staff: vi.fn(async () => [
+    { userId: 'u', email: 'h@shop', name: 'Ravi', role: 'staff' as const, active: true },
+    { userId: 'o', email: 'o@shop', name: 'Owner', role: 'admin' as const, active: true },
+  ]) })
+  show(<Staff />, api)
+  await userEvent.type(await screen.findByLabelText('New password for h@shop'), 'another-pass')
+  expect(screen.queryByLabelText('New password for o@shop')).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Set new password for h@shop' }))
+  expect(api.resetPassword).toHaveBeenCalledWith('u', 'another-pass')
+  expect(await screen.findByText('Password changed')).toBeInTheDocument()
+})
