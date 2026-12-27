@@ -41,7 +41,7 @@ test('repeat request is saved once', async () => {
   const saleReq = randomUUID()
   const first = await sell(db, id, 10, 15, '2027-01-10', saleReq)
   expect(await sell(db, id, 10, 15, '2027-01-10', saleReq)).toBe(first)
-  expect(await count(db, 'sales')).toBe(1)
+  expect(await count(db, 'bills')).toBe(1)
 })
 
 test('bad values are rejected', async () => {

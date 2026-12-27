@@ -1,6 +1,6 @@
 import { beforeEach, expect, test } from 'vitest'
 import { PGlite } from '@electric-sql/pglite'
-import { addStock, createTestDb, sell, summary } from './helpers'
+import { addStock, billOf, createTestDb, sell, summary } from './helpers'
 
 let db: PGlite
 beforeEach(async () => { db = await createTestDb() })
@@ -16,13 +16,13 @@ test('correcting cost fixes sold profit', async () => {
   expect((await summary(db, id)).profit).toBe(20)
 })
 
-test('cancel sale returns stock, and sale edits are checked against stock', async () => {
+test('cancelling a bill returns stock, and line edits are checked against stock', async () => {
   const id = await addStock(db, { qty: 10 })
   const sale = await sell(db, id, 4)
-  await expect(db.query('select update_sale($1,11,15,$2)', [sale, '2027-01-10'])).rejects.toThrow('Only 10 in stock')
-  await db.query('select update_sale($1,10,15,$2)', [sale, '2027-01-10'])
+  await expect(db.query('select update_sale($1,11,15)', [sale])).rejects.toThrow('Only 10 in stock')
+  await db.query('select update_sale($1,10,15)', [sale])
   expect((await summary(db, id)).inStock).toBe(0)
-  await db.query('select cancel_sale($1)', [sale])
+  await db.query('select cancel_bill($1)', [await billOf(db, sale)])
   expect(await summary(db, id)).toMatchObject({ inStock: 10, sold: 0, totalIncome: 0 })
 })
 
