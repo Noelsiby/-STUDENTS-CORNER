@@ -1,3 +1,4 @@
+import { ChartColumn, Package, ReceiptIndianRupee, ShoppingCart, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { toCsv } from '../lib/csv'
@@ -13,6 +14,13 @@ function download(name: string, text: string) {
 }
 
 const week = 7 * 24 * 60 * 60 * 1000
+
+const jobs = [
+  { to: '/sell', name: 'Sell', tone: 'sell', Icon: ShoppingCart },
+  { to: '/stock-in', name: 'Stock In', tone: 'stock', Icon: Package },
+  { to: '/expenses', name: 'Expenses', tone: 'expenses', Icon: ReceiptIndianRupee },
+  { to: '/report', name: 'Report', tone: 'report', Icon: ChartColumn },
+]
 
 export default function Home() {
   const api = useApi()
@@ -56,17 +64,21 @@ export default function Home() {
 
   return (
     <>
-      <h1>Home</h1>
+      <h1 className="sr-only">Home</h1>
       <Problem text={error || sales.error || report.error || items.error || backup.error} />
-      <dl className="statement">
+      <dl className="today">
         <div><dt>Sold today</dt><dd>{sales.data ? formatRupees(sales.data.reduce((s, x) => s + x.qty * x.unitPrice, 0)) : '…'}</dd></div>
         <div className={profit !== undefined && profit < 0 ? 'final loss' : 'final'}><dt>This month after expenses</dt>
           <dd>{profit === undefined ? '…' : profit < 0 ? `Loss ${formatRupees(-profit)}` : formatRupees(profit)}</dd></div>
       </dl>
-      <p><Link className="primary" to="/sell">Sell an item</Link></p>
-      <h2>Running low</h2>
+      <ul className="tiles">
+        {jobs.map(({ to, name, tone, Icon }) => (
+          <li key={to}><Link to={to} data-tone={tone}><Icon aria-hidden="true" />{name}</Link></li>
+        ))}
+      </ul>
+      <h2>{low && low.length > 0 && <TriangleAlert aria-hidden="true" />}Running low</h2>
       {low?.length === 0 && <p>Nothing is running low.</p>}
-      <ul className="lines">{low?.map(i => <li key={i.itemId}><Link to={`/inventory/${i.itemId}`}>{itemLabel(i)}</Link><span>{i.inStock} left</span></li>)}</ul>
+      <ul className="lines low-list">{low?.map(i => <li key={i.itemId}><Link to={`/inventory/${i.itemId}`}>{itemLabel(i)}</Link><span>{i.inStock} left</span></li>)}</ul>
       <h2>Backup</h2>
       {overdue && <p className="warn">No backup in the last 7 days. Download one and keep it on a pen drive or online.</p>}
       <button type="button" disabled={busy} onClick={save}>Download backup</button>

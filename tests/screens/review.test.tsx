@@ -77,7 +77,7 @@ test('no internet at opening is not treated as signed out', async () => {
   const isSignedIn = vi.fn().mockRejectedValueOnce(new Error('Could not reach the internet.')).mockResolvedValue(true)
   show(<App />, fakeApi({ isSignedIn }))
   await userEvent.click(await screen.findByRole('button', { name: 'Try again' }))
-  expect(await screen.findByRole('link', { name: 'Sell' })).toBeInTheDocument()
+  expect((await screen.findAllByRole('link', { name: 'Sell' })).length).toBeGreaterThan(0)
 })
 
 test('a lost session returns to sign in, and a failed sign out is shown', async () => {

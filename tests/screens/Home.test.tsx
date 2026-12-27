@@ -35,3 +35,9 @@ test('backup counts only after the owner confirms the files', async () => {
   await userEvent.click(await screen.findByRole('button', { name: 'Yes, all 4 files are saved' }))
   expect(api.markBackup).toHaveBeenCalledTimes(1)
 })
+
+test('has a large button for each daily job', () => {
+  show(<Home />, fakeApi())
+  for (const [name, href] of [['Sell', '/sell'], ['Stock In', '/stock-in'], ['Expenses', '/expenses'], ['Report', '/report']])
+    expect(screen.getByRole('link', { name })).toHaveAttribute('href', href)
+})

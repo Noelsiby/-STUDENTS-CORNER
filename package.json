@@ -12,8 +12,8 @@
   "dependencies": {
     "@electric-sql/pglite": "^0.6.4",
     "@fontsource/atkinson-hyperlegible-next": "^6.0.0",
-    "@fontsource/kalam": "^6.0.0",
     "@supabase/supabase-js": "^2.121.0",
+    "lucide-react": "^1.96.0",
     "motion": "^15.0.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

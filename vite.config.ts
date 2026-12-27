@@ -10,7 +10,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       manifest: {
         name: 'STUDENTS CORNER', short_name: 'STUDENTS CORNER', start_url: '/', display: 'standalone',
-        theme_color: '#1d2f8f', background_color: '#fbfcff',
+        theme_color: '#3338a0', background_color: '#f4f6fb',
         icons: [
           { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
