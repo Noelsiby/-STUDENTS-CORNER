@@ -45,7 +45,7 @@ Each person can change their own password in the app under **More > Password**.
 
 ## The staff function (once)
 
-In Supabase open **Edge Functions**, deploy a new function named `staff-admin` with the editor, and paste the whole of `supabase/functions/staff-admin/index.ts`. Turn **off** "Verify JWT" for it; the function checks the signed-in admin itself. After this the admin adds staff and sets their passwords on the **Staff** screen.
+In Supabase open **Edge Functions**, deploy a new function named `staff-admin` with the editor, and paste the whole of `supabase/functions/staff-admin/index.ts`. The function checks the signed-in admin itself; only if the app says it is not set up, turn **off** "Verify JWT with legacy secret" for it. After this the admin adds staff and sets their passwords on the **Staff** screen.
 
 ## Adding a staff person
 
