@@ -14,7 +14,7 @@ async function open(dataDir?: string) {
   const ready = await db.query<{ t: string | null }>("select to_regclass('public.items')::text as t")
   if (!ready.rows[0].t) {
     await db.exec(`begin; ${localAuth}; ${migration};
-      insert into auth.users values ('${users.admin}', 'admin@demo'); insert into auth.users values ('${users.staff}', 'staff@demo');
+      insert into auth.users (id, email) values ('${users.admin}', 'admin@demo'); insert into auth.users (id, email) values ('${users.staff}', 'staff@demo');
       update staff set name = 'Demo admin' where user_id = '${users.admin}';
       update staff set name = 'Demo staff', active = true where user_id = '${users.staff}'; commit;`)
   }

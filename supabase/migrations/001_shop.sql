@@ -114,19 +114,31 @@ begin if not is_admin() then raise exception 'Only the admin can do this'; end i
 create function staff_name(p_user uuid) returns text language sql stable security definer set search_path = public as
   $$ select coalesce((select coalesce(nullif(name, ''), email) from staff where user_id = p_user), '') $$;
 
+-- Staff records are always dated today in the shop; only the admin may choose another day.
+create function shop_date(p_date date) returns date language sql stable as
+  $$ select case when is_admin() then p_date else (now() at time zone 'Asia/Kolkata')::date end $$;
+
 -- The first login is the admin. Later logins wait until the admin allows them.
 create function add_staff_login() returns trigger language plpgsql security definer set search_path = public as $$
 declare v_first boolean;
 begin
-  v_first := not exists (select 1 from staff where role = 'admin');
+  -- Also true again if the admin's login was deleted and made anew.
+  v_first := not exists (select 1 from staff where role = 'admin' and active);
   insert into staff (user_id, email, role, active)
   values (new.id, coalesce(new.email, ''), case when v_first then 'admin' else 'staff' end, v_first)
   on conflict do nothing;
   return new;
 end $$;
 create trigger add_staff_login after insert on auth.users for each row execute function add_staff_login();
+-- A deleted login stays in the history but can no longer count as the admin.
+create function stop_staff_login() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  update staff set active = false where user_id = old.id;
+  return old;
+end $$;
+create trigger stop_staff_login after delete on auth.users for each row execute function stop_staff_login();
 insert into staff (user_id, email) select id, coalesce(email, '') from auth.users;
-update staff set role = 'admin', active = true where user_id = (select user_id from staff order by email limit 1);
+update staff set role = 'admin', active = true where user_id = (select id from auth.users order by created_at, id limit 1);
 
 create function my_profile() returns table (user_id uuid, name text, role text, active boolean)
   language sql stable security definer set search_path = public as
@@ -272,6 +284,7 @@ declare
   v_stock bigint;
 begin
   perform require_staff();
+  p_date := shop_date(p_date);
   if coalesce(jsonb_array_length(p_lines), 0) = 0 then raise exception 'Add at least one item'; end if;
   -- Lock the items in a fixed order so two bills cannot block each other.
   perform 1 from items where id in (select (l->>'item_id')::uuid from jsonb_array_elements(p_lines) l)
@@ -312,6 +325,7 @@ begin
   update bills set cancelled_at = now(), cancelled_by = auth.uid() where id = p_id and cancelled_at is null;
   if not found then return; end if;
   update sales set cancelled_at = now() where bill_id = p_id and cancelled_at is null;
+  update items set removed_at = null where id in (select item_id from sales where bill_id = p_id);
   for r in select distinct item_id from sales where bill_id = p_id loop
     perform recalc_item(r.item_id);
   end loop;
@@ -332,6 +346,7 @@ begin
   v_available := stock_of(v_old.item_id) + v_old.qty;
   if p_qty > v_available then raise exception 'Only % in stock', v_available; end if;
   update sales set qty = p_qty, unit_price = p_price where id = p_id;
+  if p_qty < v_old.qty then update items set removed_at = null where id = v_old.item_id; end if;
   perform recalc_item(v_old.item_id);
 end $$;
 
@@ -367,10 +382,19 @@ begin
   on conflict (id) do nothing;
 end $$;
 
+create function update_customer(p_id uuid, p_name text, p_phone text) returns void
+  language plpgsql security definer set search_path = public as $$
+begin
+  perform require_admin();
+  update customers set name = btrim(p_name), phone = btrim(p_phone) where id = p_id;
+  if not found then raise exception 'Customer not found'; end if;
+end $$;
+
 create function add_payment(p_id uuid, p_customer uuid, p_amount numeric, p_method text, p_date date) returns void
   language plpgsql security definer set search_path = public as $$
 begin
   perform require_staff();
+  p_date := shop_date(p_date);
   insert into payments (id, customer_id, amount, method, pay_date, made_by)
   values (p_id, p_customer, p_amount, p_method, p_date, auth.uid()) on conflict (id) do nothing;
 end $$;
@@ -528,7 +552,7 @@ grant execute on function
   cancel_stock_entry(uuid), remove_item(uuid), catalog(),
   create_bill(uuid,jsonb,text,uuid,numeric,date), cancel_bill(uuid), update_sale(uuid,int,numeric),
   bills_on(date), get_bill(uuid),
-  add_customer(uuid,text,text), add_payment(uuid,uuid,numeric,text,date), cancel_payment(uuid),
+  add_customer(uuid,text,text), update_customer(uuid,text,text), add_payment(uuid,uuid,numeric,text,date), cancel_payment(uuid),
   customer_balances(), customer_history(uuid),
   day_summary(date), staff_activity(date), month_report(date), best_sellers(date), daily_sales(date,date)
 to authenticated;

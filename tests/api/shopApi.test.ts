@@ -20,6 +20,7 @@ test('stock in then a bill, with numbers as numbers', async () => {
 })
 
 test('the demo switches between admin and staff with real access rules', async () => {
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
   const id = await api.addStock(stock())
   expect((await api.profile())?.role).toBe('admin')
   await api.switchDemoRole!('staff')
@@ -28,7 +29,7 @@ test('the demo switches between admin and staff with real access rules', async (
   expect(await api.items()).toEqual([])
   await expect(api.addStock(stock())).rejects.toThrow('Only the admin')
   await api.switchDemoRole!('admin')
-  expect((await api.staffActivity('2027-01-10')).find(r => r.bills === 1)?.name).toBe('Demo staff')
+  expect((await api.staffActivity(today)).find(r => r.bills === 1)?.name).toBe('Demo staff')
 })
 
 test('credit, payments and day summary', async () => {
@@ -62,6 +63,6 @@ test('removing items and weekly sales', async () => {
 })
 
 test('network failures are explained', () => {
-  expect(friendlyError('TypeError: Failed to fetch')).toBe('Could not reach the internet. Try again; it will not be saved twice.')
+  expect(friendlyError('TypeError: Failed to fetch')).toBe('Could not reach the internet. Try again without changing anything. If you change it, check first that it was not already saved.')
   expect(friendlyError('Only 3 in stock')).toBe('Only 3 in stock')
 })

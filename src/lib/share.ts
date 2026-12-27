@@ -2,7 +2,7 @@ import type { Bill } from '../api/types'
 import { formatRupees } from './format'
 
 export function whatsappLink(phone: string, text: string): string {
-  const digits = phone.replace(/\D/g, '')
+  const digits = phone.replace(/\D/g, '').replace(/^0+/, '')
   return `https://wa.me/${digits.length === 10 ? `91${digits}` : digits}?text=${encodeURIComponent(text)}`
 }
 

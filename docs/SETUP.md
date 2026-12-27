@@ -12,7 +12,7 @@ Do these once, on the computer. You create the accounts and type the passwords y
 
 1. Sign up at supabase.com and create a project. Pick a region near the shop (Mumbai, if offered). Save the database password somewhere safe.
 2. Open **SQL Editor**, paste the whole of `supabase/migrations/001_shop.sql`, and press **Run**. Run it once only. The editor may warn about row level security; the script turns it on itself.
-3. In **Authentication** settings, turn **off** "Allow new users to sign up". This matters: anyone who can sign up could read and change the shop's records.
+3. In **Authentication** settings, turn **off** "Allow new users to sign up". Only you should be able to make logins.
 4. In **Authentication > Users**, add the **admin's** login first, with their email and a strong password. The first login created is the admin.
 5. From the project's API settings, copy the **Project URL** and the **anon** (publishable) key. Never use the `service_role` or secret key in this app.
 
@@ -43,6 +43,10 @@ Each person signs in with their own email and password.
 2. In the app, sign in as admin, open **Staff**, type their name, tick **Can use the app** and press **Save**.
 
 To stop someone, untick **Can use the app** and save.
+
+## Forgotten password
+
+Set a new one in Supabase under **Authentication > Users**. If you delete the admin's login and add it again, the new login becomes the admin.
 
 ## 5. Check before real use
 

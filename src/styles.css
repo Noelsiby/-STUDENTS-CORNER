@@ -114,10 +114,11 @@ fieldset.methods { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: w
 .chart span { width: 100%; max-width: 48px; min-height: 3px; background: var(--brand); border-radius: 4px 4px 0 0; }
 .chart small { font-size: .72rem; white-space: nowrap; }
 
+#print { display: none; }
 @media print {
-  body * { visibility: hidden; }
-  .receipt, .receipt * { visibility: visible; }
-  .receipt { position: absolute; top: 0; left: 0; width: 76mm; border: 0; font-size: 12px; }
+  body { background: none; }
+  body > :not(#print) { display: none; }
+  body > #print { display: block; width: 76mm; border: 0; font-size: 12px; }
 }
 
 @media (max-width: 760px) {

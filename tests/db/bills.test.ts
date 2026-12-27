@@ -34,19 +34,20 @@ test('a bill sent twice is saved once, and an empty bill is refused', async () =
 })
 
 test('day summary, staff activity and unpaid credit add up', async () => {
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
   await signIn(db, STAFF)
   const anu = randomUUID()
   await q('select add_customer($1,$2,$3)', [anu, 'Anu', ''])
   await bill(db, [{ item_id: pen, qty: 1, price: 12 }], { method: 'cash', received: 20 })
   await bill(db, [{ item_id: book, qty: 1, price: 40 }], { method: 'credit', customer: anu })
-  await q('select add_payment($1,$2,10,$3,$4)', [randomUUID(), anu, 'cash', '2027-01-10'])
-  const [day] = await q('select * from day_summary($1)', ['2027-01-10'])
+  await q('select add_payment($1,$2,10,$3,$4)', [randomUUID(), anu, 'cash', today])
+  const [day] = await q('select * from day_summary($1)', [today])
   expect([day.cash, day.upi, day.credit, day.paid_cash].map(Number)).toEqual([12, 0, 40, 10])
   await signIn(db, ADMIN)
-  const helper = (await q('select * from staff_activity($1)', ['2027-01-10'])).find(r => r.name === 'Helper')!
+  const helper = (await q('select * from staff_activity($1)', [today])).find(r => r.name === 'Helper')!
   expect([helper.bills, helper.cash, helper.credit, helper.collected, helper.discounts].map(Number)).toEqual([2, 12, 40, 10, 1])
   expect(Number((await q('select unpaid_credit from month_report($1)', ['2027-01-01']))[0].unpaid_credit)).toBe(30)
-  const [{ j }] = await q('select bills_on($1) as j', ['2027-01-10'])
+  const [{ j }] = await q('select bills_on($1) as j', [today])
   expect(j[0]).toMatchObject({ method: 'credit', customer: 'Anu', by: 'Helper' })
 })
 

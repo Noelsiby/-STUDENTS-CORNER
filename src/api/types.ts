@@ -48,6 +48,7 @@ export interface ShopApi {
   updateSale(id: string, qty: number, price: number): Promise<void>
   customers(): Promise<Customer[]>
   addCustomer(c: { id: string; name: string; phone: string }): Promise<void>
+  updateCustomer(c: { id: string; name: string; phone: string }): Promise<void>
   customerHistory(id: string): Promise<{ bills: Bill[]; payments: Payment[] }>
   addPayment(p: PaymentInput): Promise<void>
   cancelPayment(id: string): Promise<void>

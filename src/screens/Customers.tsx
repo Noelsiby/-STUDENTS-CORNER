@@ -5,6 +5,33 @@ import { formatRupees, todayLocal } from '../lib/format'
 import { billText, whatsappLink } from '../lib/share'
 import { Field, message, money, Problem, useApi, useIsAdmin, useLoad } from '../ui'
 
+function Details({ customer, onChange }: { customer: Customer; onChange: () => void }) {
+  const api = useApi()
+  const [draft, setDraft] = useState<{ name: string; phone: string }>()
+  const [error, setError] = useState('')
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    setError('')
+    try {
+      await api.updateCustomer({ id: customer.id, ...draft! })
+      setDraft(undefined)
+      onChange()
+    } catch (err) {
+      setError(message(err))
+    }
+  }
+
+  if (!draft) return <p><button type="button" onClick={() => setDraft({ name: customer.name, phone: customer.phone })}>Change name or phone</button></p>
+  return (
+    <form className="form" onSubmit={submit}>
+      <Field label="Name" value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} />
+      <Field label="Phone" type="tel" required={false} value={draft.phone} onChange={e => setDraft({ ...draft, phone: e.target.value })} />
+      <div className="wide"><Problem text={error} /><button className="primary">Save customer</button></div>
+    </form>
+  )
+}
+
 function Account({ customer, onChange }: { customer: Customer; onChange: () => void }) {
   const api = useApi()
   const admin = useIsAdmin()
@@ -43,6 +70,7 @@ function Account({ customer, onChange }: { customer: Customer; onChange: () => v
 
   return (
     <div className="account">
+      {admin && <Details customer={customer} onChange={onChange} />}
       {customer.owed > 0 && <p><a className="button" href={whatsappLink(customer.phone, reminder)} target="_blank" rel="noreferrer">Send reminder on WhatsApp</a></p>}
       <form className="form" onSubmit={pay}>
         <Field label="Amount received" {...money} min="0.01" value={amount} onChange={e => { requestId.current = crypto.randomUUID(); setAmount(e.target.value) }} />

@@ -68,6 +68,7 @@ export function createShopApi(db: Backend): ShopApi {
     updateSale: (id, qty, price) => call('update_sale', { p_id: id, p_qty: qty, p_price: price }),
     customers: async () => (await rows('customer_balances')).map(r => ({ id: r.id, name: r.name, phone: r.phone, owed: n(r.owed) })),
     addCustomer: c => call('add_customer', { p_id: c.id, p_name: c.name, p_phone: c.phone }),
+    updateCustomer: c => call('update_customer', { p_id: c.id, p_name: c.name, p_phone: c.phone }),
     async customerHistory(id) {
       const h = await rpc('customer_history', { p_customer: id }) as { bills: Row[]; payments: Row[] }
       return { bills: h.bills.map(toBill), payments: h.payments.map(p => ({ id: p.id, date: p.date, amount: n(p.amount), method: p.method, by: p.by, cancelled: p.cancelled })) }
