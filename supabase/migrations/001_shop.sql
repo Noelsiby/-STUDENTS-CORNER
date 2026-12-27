@@ -130,3 +130,145 @@ left join (select item_id, sum(qty) as sold, sum(qty * unit_price) as income,
              round(sum(qty * (unit_price - unit_cost)), 2) as profit
            from sales where cancelled_at is null group by item_id) s
   on s.item_id = i.id;
+
+create table expenses (
+  id uuid primary key default gen_random_uuid(),
+  expense_date date not null,
+  type text not null check (type in ('rent','electricity','salary','other')),
+  amount numeric(12,2) not null check (amount > 0),
+  note text not null default '',
+  cancelled_at timestamptz
+);
+create index expenses_date on expenses (expense_date);
+
+create table shop_settings (
+  id int primary key check (id = 1),
+  last_backup_at timestamptz
+);
+insert into shop_settings (id) values (1);
+
+create function update_sale(p_id uuid, p_qty int, p_price numeric, p_date date) returns void language plpgsql as $$
+declare
+  v_old sales;
+  v_available bigint;
+begin
+  select * into v_old from sales where id = p_id;
+  if not found then raise exception 'Sale not found'; end if;
+  perform 1 from items where id = v_old.item_id for update;
+  select * into v_old from sales where id = p_id and cancelled_at is null;
+  if not found then raise exception 'Sale was already cancelled'; end if;
+  v_available := stock_of(v_old.item_id) + v_old.qty;
+  if p_qty > v_available then raise exception 'Only % in stock', v_available; end if;
+  update sales set qty = p_qty, unit_price = p_price, sale_date = p_date where id = p_id;
+  perform recalc_item(v_old.item_id);
+end $$;
+
+create function cancel_sale(p_id uuid) returns void language plpgsql as $$
+declare v_item uuid;
+begin
+  select item_id into v_item from sales where id = p_id;
+  if not found then raise exception 'Sale not found'; end if;
+  perform 1 from items where id = v_item for update;
+  update sales set cancelled_at = now() where id = p_id and cancelled_at is null;
+  perform recalc_item(v_item);
+end $$;
+
+-- After a correction the selling price follows the latest remaining entry.
+create function update_stock_entry(p_id uuid, p_qty int, p_cost numeric, p_sell numeric, p_date date)
+  returns void language plpgsql as $$
+declare v_item uuid;
+begin
+  select item_id into v_item from stock_entries where id = p_id;
+  if not found then raise exception 'Stock entry not found'; end if;
+  perform 1 from items where id = v_item for update;
+  update stock_entries set qty = p_qty, cost_price = p_cost, sell_price = p_sell, entry_date = p_date
+   where id = p_id and cancelled_at is null;
+  if not found then raise exception 'Stock entry was already cancelled'; end if;
+  if p_id = (select id from stock_entries where item_id = v_item and cancelled_at is null order by seq desc limit 1) then
+    update items set sell_price = p_sell where id = v_item;
+  end if;
+  perform recalc_item(v_item);
+end $$;
+
+create function cancel_stock_entry(p_id uuid) returns void language plpgsql as $$
+declare
+  v_item uuid;
+  v_latest uuid;
+begin
+  select item_id into v_item from stock_entries where id = p_id;
+  if not found then raise exception 'Stock entry not found'; end if;
+  perform 1 from items where id = v_item for update;
+  select id into v_latest from stock_entries where item_id = v_item and cancelled_at is null order by seq desc limit 1;
+  update stock_entries set cancelled_at = now() where id = p_id and cancelled_at is null;
+  if found and p_id = v_latest then
+    update items set sell_price = coalesce((select sell_price from stock_entries
+      where item_id = v_item and cancelled_at is null order by seq desc limit 1), sell_price)
+     where id = v_item;
+  end if;
+  perform recalc_item(v_item);
+end $$;
+
+create function month_report(p_month date)
+  returns table (total_income numeric, profit_on_sales numeric, expenses numeric, final_profit numeric)
+  language sql stable as $$
+  with s as (
+    select coalesce(sum(qty * unit_price), 0) as income,
+           coalesce(round(sum(qty * (unit_price - unit_cost)), 2), 0) as profit
+      from sales
+     where cancelled_at is null and sale_date >= date_trunc('month', p_month)::date
+       and sale_date < (date_trunc('month', p_month) + interval '1 month')::date
+  ), e as (
+    select coalesce(sum(amount), 0) as spent from expenses x
+     where x.cancelled_at is null and x.expense_date >= date_trunc('month', p_month)::date
+       and x.expense_date < (date_trunc('month', p_month) + interval '1 month')::date
+  )
+  select s.income, s.profit, e.spent, s.profit - e.spent from s, e
+$$;
+
+create function best_sellers(p_month date)
+  returns table (item_id uuid, category text, brand text, name text, qty bigint, income numeric)
+  language sql stable as $$
+  select i.id, i.category, i.brand, i.name, sum(s.qty)::bigint, sum(s.qty * s.unit_price)
+    from sales s join items i on i.id = s.item_id
+   where s.cancelled_at is null and s.sale_date >= date_trunc('month', p_month)::date
+     and s.sale_date < (date_trunc('month', p_month) + interval '1 month')::date
+   group by i.id order by sum(s.qty) desc, sum(s.qty * s.unit_price) desc limit 10
+$$;
+
+-- Access rules: nothing without sign-in; stock and sales change only through the functions.
+do $$
+declare t text;
+begin
+  foreach t in array array['items','stock_entries','sales','expenses','shop_settings'] loop
+    execute format('alter table %I enable row level security', t);
+    execute format('create policy signed_in on %I for all to authenticated using (true) with check (true)', t);
+  end loop;
+end $$;
+
+revoke all on all tables in schema public from public, anon, authenticated;
+revoke all on all functions in schema public from public, anon, authenticated;
+revoke all on all sequences in schema public from public, anon, authenticated;
+
+grant usage on schema public to anon, authenticated;
+grant select on items, stock_entries, sales, expenses, shop_settings, item_summary to authenticated;
+grant insert, update on expenses to authenticated;
+grant update (category, brand, name, sell_price, low_stock) on items to authenticated;
+grant update (last_backup_at) on shop_settings to authenticated;
+
+alter function add_stock(uuid,text,text,text,int,numeric,numeric,date) security definer set search_path = public;
+alter function record_sale(uuid,uuid,int,numeric,date) security definer set search_path = public;
+alter function update_sale(uuid,int,numeric,date) security definer set search_path = public;
+alter function cancel_sale(uuid) security definer set search_path = public;
+alter function update_stock_entry(uuid,int,numeric,numeric,date) security definer set search_path = public;
+alter function cancel_stock_entry(uuid) security definer set search_path = public;
+
+grant execute on function
+  add_stock(uuid,text,text,text,int,numeric,numeric,date),
+  record_sale(uuid,uuid,int,numeric,date),
+  update_sale(uuid,int,numeric,date),
+  cancel_sale(uuid),
+  update_stock_entry(uuid,int,numeric,numeric,date),
+  cancel_stock_entry(uuid),
+  month_report(date),
+  best_sellers(date)
+to authenticated;
