@@ -109,3 +109,34 @@ test('the admin sets a new password for staff, and not for an admin', async () =
   expect(api.resetPassword).toHaveBeenCalledWith('u', 'another-pass')
   expect(await screen.findByText('Password changed')).toBeInTheDocument()
 })
+
+test('the admin removes a staff person after confirming; an admin has no Remove button', async () => {
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true)
+  const api = fakeApi({ staff: vi.fn(async () => [
+    { userId: 'u', email: 'h@shop', name: 'Ravi', role: 'staff' as const, active: true },
+    { userId: 'o', email: 'o@shop', name: 'Owner', role: 'admin' as const, active: true },
+  ]) })
+  show(<Staff />, api)
+  const button = await screen.findByRole('button', { name: 'Remove h@shop' })
+  expect(screen.queryByRole('button', { name: 'Remove o@shop' })).not.toBeInTheDocument()
+  await userEvent.click(button)
+  expect(api.removeStaff).not.toHaveBeenCalled()
+  await userEvent.click(button)
+  expect(api.removeStaff).toHaveBeenCalledWith('u')
+  confirm.mockRestore()
+})
+
+test('only the admin can remove a customer', async () => {
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+  const customers = vi.fn(async () => [{ id: 'c', name: 'Anu', phone: '', owed: 0 }])
+  const api = fakeApi({ customers })
+  const view = show(<Customers />, api)
+  await userEvent.click(await screen.findByRole('button', { name: /Anu/ }))
+  await userEvent.click(screen.getByRole('button', { name: 'Remove customer' }))
+  expect(api.removeCustomer).toHaveBeenCalledWith('c')
+  view.unmount()
+  show(<Customers />, fakeApi({ customers }), '/', 'staff')
+  await userEvent.click(await screen.findByRole('button', { name: /Anu/ }))
+  expect(screen.queryByRole('button', { name: 'Remove customer' })).not.toBeInTheDocument()
+  confirm.mockRestore()
+})

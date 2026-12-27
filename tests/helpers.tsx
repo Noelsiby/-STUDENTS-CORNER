@@ -17,7 +17,7 @@ export function fakeApi(o: Partial<ShopApi> = {}): ShopApi {
   return {
     demo: false,
     signIn: none(), signOut: none(), changePassword: none(), isSignedIn: vi.fn(async () => true), onSignedOut: () => () => {},
-    profile: vi.fn(async () => profile('admin')), staff: list(), setStaff: none(), addStaff: none(), resetPassword: none(),
+    profile: vi.fn(async () => profile('admin')), staff: list(), setStaff: none(), addStaff: none(), resetPassword: none(), removeStaff: none(), removeCustomer: none(),
     catalog: vi.fn(async () => catalog), items: vi.fn(async () => [item()]),
     history: vi.fn(async () => ({ entries: [], sales: [] })),
     addStock: vi.fn(async () => 'i1'), updateStockEntry: none(), cancelStockEntry: none(), updateItem: none(), removeItem: none(),

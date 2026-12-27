@@ -113,6 +113,7 @@ a.button { display: inline-flex; align-items: center; min-height: 48px; padding:
 .services div { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: .7rem .9rem; }
 .services dt { font-weight: 700; }
 .services dd { margin: 0; }
+button.danger { border-color: var(--danger); color: var(--danger); }
 fieldset.lock { display: contents; }
 fieldset.methods { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .5rem; }
 .methods legend { font-weight: 700; color: var(--muted); }

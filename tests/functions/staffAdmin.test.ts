@@ -68,3 +68,28 @@ test('a new password can be set for staff, never for an admin', async () => {
     expect(a.auth.updateUserById).not.toHaveBeenCalled()
   }
 })
+
+test('removing a staff person deletes the login and hides them', async () => {
+  const s = setup()
+  expect(await run({ action: 'remove', userId: 'u' }, s.caller, s.admin)).toBe('')
+  expect(s.auth.deleteUser).toHaveBeenCalledWith('u')
+  expect(s.caller.rpc).toHaveBeenCalledWith('remove_staff', { p_user: 'u' })
+})
+
+test('an admin login is never deleted', async () => {
+  for (const role of ['admin', null]) {
+    const s = setup({ role })
+    expect(await run({ action: 'remove', userId: 'u' }, s.caller, s.admin)).toBe('Only staff can be removed here')
+    expect(s.auth.deleteUser).not.toHaveBeenCalled()
+  }
+})
+
+test('a login already deleted can still be hidden; another failure hides nothing', async () => {
+  const gone = setup()
+  gone.auth.deleteUser.mockResolvedValueOnce({ error: { message: 'x', code: 'user_not_found' } as never })
+  expect(await run({ action: 'remove', userId: 'u' }, gone.caller, gone.admin)).toBe('')
+  const down = setup()
+  down.auth.deleteUser.mockResolvedValueOnce({ error: { message: 'down' } as never })
+  expect(await run({ action: 'remove', userId: 'u' }, down.caller, down.admin)).toBe('down')
+  expect(down.caller.rpc).not.toHaveBeenCalledWith('remove_staff', expect.anything())
+})

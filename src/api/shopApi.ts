@@ -44,9 +44,11 @@ export function createShopApi(db: Backend): ShopApi {
       const [r] = await rows('my_profile')
       return r ? { userId: r.user_id, name: r.name, role: r.role, active: r.active } : null
     },
-    staff: async () => (await all('staff', { order: ['email', 'user_id'] })).map(r => ({ userId: r.user_id, email: r.email, name: r.name, role: r.role, active: r.active })),
+    staff: async () => (await all('staff', { order: ['email', 'user_id'] })).filter(r => r.removed_at == null).map(r => ({ userId: r.user_id, email: r.email, name: r.name, role: r.role, active: r.active })),
     addStaff: (name, mobile, password) => plain(db.staffAdmin({ action: 'add', name, mobile, password })),
     resetPassword: (userId, password) => plain(db.staffAdmin({ action: 'password', userId, password })),
+    removeStaff: userId => plain(db.staffAdmin({ action: 'remove', userId })),
+    removeCustomer: id => call('remove_customer', { p_id: id }),
     setStaff: (id, name, role, active) => call('set_staff', { p_user: id, p_name: name, p_role: role, p_active: active }),
     catalog: async () => (await rows('catalog')).map(toCatalog),
     items,

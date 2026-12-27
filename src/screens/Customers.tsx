@@ -32,7 +32,7 @@ function Details({ customer, onChange }: { customer: Customer; onChange: () => v
   )
 }
 
-function Account({ customer, onChange }: { customer: Customer; onChange: () => void }) {
+function Account({ customer, onChange, onRemoved }: { customer: Customer; onChange: () => void; onRemoved: () => void }) {
   const api = useApi()
   const admin = useIsAdmin()
   const history = useLoad(() => api.customerHistory(customer.id), [customer.id])
@@ -54,6 +54,17 @@ function Account({ customer, onChange }: { customer: Customer; onChange: () => v
       setError(message(err))
     } finally {
       saving.current = false
+    }
+  }
+
+  async function remove() {
+    if (!window.confirm(`Remove ${customer.name} from the customer list? Their old bills stay.`)) return
+    setError('')
+    try {
+      await api.removeCustomer(customer.id)
+      onRemoved()
+    } catch (err) {
+      setError(message(err))
     }
   }
 
@@ -93,6 +104,7 @@ function Account({ customer, onChange }: { customer: Customer; onChange: () => v
       </ul>
       <h2>Bills on credit</h2>
       <BillList bills={history.data?.bills ?? []} onChange={reload} />
+      {admin && <p><button type="button" className="danger" onClick={remove}>Remove customer</button></p>}
     </div>
   )
 }
@@ -114,7 +126,7 @@ export default function Customers() {
           <p><button type="button" onClick={() => setOpenId('')}>All customers</button></p>
           <h2>{open.name}{open.phone && `, ${open.phone}`}</h2>
           <p className="total">To pay {formatRupees(open.owed)}</p>
-          <Account customer={open} onChange={list.reload} />
+          <Account key={open.id} customer={open} onChange={list.reload} onRemoved={() => { setOpenId(''); list.reload() }} />
         </>
       ) : (
         <>

@@ -43,6 +43,10 @@ No SMS is sent. In **Authentication > Users**, type the 10-digit number followed
 
 Each person can change their own password in the app under **More > Password**.
 
+## Removing customers and staff (once)
+
+In **SQL Editor**, paste the whole of `supabase/migrations/002_remove.sql` and press **Run**. Run it once only.
+
 ## The staff function (once)
 
 In Supabase open **Edge Functions**, deploy a new function named `staff-admin` with the editor, and paste the whole of `supabase/functions/staff-admin/index.ts`. The function checks the signed-in admin itself; only if the app says it is not set up, turn **off** "Verify JWT with legacy secret" for it. After this the admin adds staff and sets their passwords on the **Staff** screen.

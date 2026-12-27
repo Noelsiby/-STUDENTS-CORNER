@@ -15,6 +15,17 @@ function Person({ person, onSaved }: { person: StaffMember; onSaved: () => void 
   const [changed, setChanged] = useState('')
   const [problem, setProblem] = useState('')
 
+  async function remove() {
+    if (!window.confirm(`Remove ${person.name || login}? They can no longer sign in. Their old bills stay.`)) return
+    setError('')
+    try {
+      await api.removeStaff(person.userId)
+      onSaved()
+    } catch (err) {
+      setError(message(err))
+    }
+  }
+
   async function newPassword() {
     setProblem('')
     setChanged('')
@@ -56,6 +67,7 @@ function Person({ person, onSaved }: { person: StaffMember; onSaved: () => void 
         <Field label="New password" aria-label={`New password for ${login}`} type="password" autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); newPassword() } }} />
         <div className="wide"><Problem text={problem} /><button type="button" aria-label={`Set new password for ${login}`} onClick={newPassword}>Set new password</button><Saved text={changed} /></div>
+        <div className="wide"><button type="button" className="danger" aria-label={`Remove ${login}`} onClick={remove}>Remove staff</button></div>
       </>}
     </form>
   )

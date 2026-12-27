@@ -10,6 +10,7 @@ export async function createTestDb() {
   const db = new PGlite()
   await db.exec(read('../../src/api/localAuth.sql'))
   await db.exec(read('../../supabase/migrations/001_shop.sql'))
+  await db.exec(read('../../supabase/migrations/002_remove.sql'))
   await db.exec(`insert into auth.users values ('${ADMIN}', 'owner@shop'); insert into auth.users values ('${STAFF}', 'helper@shop');
     update staff set active = true, name = 'Helper' where user_id = '${STAFF}';`)
   await signIn(db, ADMIN)

@@ -12,7 +12,7 @@ const mobileEmail = (typed: string) => {
 export async function run(body: any, caller: any, admin: any): Promise<string> {
   const check = await caller.rpc('is_admin')
   if (check.error || check.data !== true) return 'Only the admin can do this'
-  if (body?.action !== 'add' && body?.action !== 'password') return 'Unknown request'
+  if (!['add', 'password', 'remove'].includes(body?.action)) return 'Unknown request'
   const password = String(body.password ?? '')
 
   if (body.action === 'add') {
@@ -29,11 +29,20 @@ export async function run(body: any, caller: any, admin: any): Promise<string> {
     return allowed.error.message
   }
 
-  if (password.length < 8) return 'Use at least 8 characters'
   const userId = String(body.userId ?? '')
   const target = await caller.from('staff').select('role').eq('user_id', userId).maybeSingle()
-  // Never another admin: that would let one admin take over the owner's login.
-  if (target.data?.role !== 'staff') return 'Only a staff password can be set here'
+  // Never another admin: that would let one admin take over, or delete, the owner's login.
+  const isStaff = target.data?.role === 'staff'
+
+  if (body.action === 'remove') {
+    if (!isStaff) return 'Only staff can be removed here'
+    const gone = await admin.auth.admin.deleteUser(userId)
+    if (gone.error && gone.error.code !== 'user_not_found') return gone.error.message
+    return (await caller.rpc('remove_staff', { p_user: userId })).error?.message ?? ''
+  }
+
+  if (password.length < 8) return 'Use at least 8 characters'
+  if (!isStaff) return 'Only a staff password can be set here'
   return (await admin.auth.admin.updateUserById(userId, { password })).error?.message ?? ''
 }
 

@@ -36,6 +36,8 @@ export interface ShopApi {
   setStaff(userId: string, name: string, role: Role, active: boolean): Promise<void>
   addStaff(name: string, mobile: string, password: string): Promise<void>
   resetPassword(userId: string, password: string): Promise<void>
+  removeStaff(userId: string): Promise<void>
+  removeCustomer(id: string): Promise<void>
   catalog(): Promise<CatalogItem[]>
   items(): Promise<Item[]>
   history(itemId: string): Promise<{ entries: StockEntry[]; sales: Sale[] }>

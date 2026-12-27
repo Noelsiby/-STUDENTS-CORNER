@@ -1,6 +1,7 @@
 // Demo backend: the same SQL and access rules as the online database, running inside this device.
 import { PGlite } from '@electric-sql/pglite'
 import migration from '../../supabase/migrations/001_shop.sql?raw'
+import removal from '../../supabase/migrations/002_remove.sql?raw'
 import localAuth from './localAuth.sql?raw'
 import { createShopApi } from './shopApi'
 import type { Backend, Role, Row } from './types'
@@ -18,6 +19,8 @@ async function open(dataDir?: string) {
       update staff set name = 'Demo admin' where user_id = '${users.admin}';
       update staff set name = 'Demo staff', active = true where user_id = '${users.staff}'; commit;`)
   }
+  const upgraded = await db.query("select 1 from information_schema.columns where table_name = 'staff' and column_name = 'removed_at'")
+  if (!upgraded.rows.length) await db.exec(`begin; ${removal}; commit;`)
   await signedInAs(db, 'admin')
   return db
 }
